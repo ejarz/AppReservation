@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AppReservation.DAL/AppReservation.DAL.csproj" />
+  <Project Path="AppReservation.Model/AppReservation.Model.csproj" />
+  <Project Path="AppReservation.Services/AppReservation.Services.csproj" />
+  <Project Path="AppReservation.Web/AppReservation.Web.csproj" />
+</Solution>

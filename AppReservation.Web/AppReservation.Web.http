@@ -1,0 +1,6 @@
+@AppReservation.Web_HostAddress = http://localhost:5133
+
+GET {{AppReservation.Web_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
