@@ -6,4 +6,15 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Folder Include="Interface\" />
+    <Folder Include="Mapping\" />
+    <Folder Include="Services\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AppReservation.DAL\AppReservation.DAL.csproj" />
+    <ProjectReference Include="..\AppReservation.Model\AppReservation.Model.csproj" />
+  </ItemGroup>
+
 </Project>
