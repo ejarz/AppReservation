@@ -7,8 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Interface\" />
+    <Folder Include="Interfaces\" />
     <Folder Include="Mapping\" />
+    <Folder Include="DTO\" />
     <Folder Include="Services\" />
   </ItemGroup>
 
