@@ -1,0 +1,18 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using AppReservation.Services.DTO.Route;
+using AppReservation.Services.DTO.Seat;
+using AppReservation.Services.DTO.StationRoute;
+
+namespace AppReservation.Services.DTO.Reservation
+{
+    public class ReservationDetailsDto
+    {
+        //Może lepiej dać Id?
+        public RouteDto? Route { get; set; }
+        public SeatDto? Seat { get; set; }
+        public StationRouteDto? StationRouteFrom { get; set; }
+        public StationRouteDto? StationRouteTo { get; set; }
+    }
+}

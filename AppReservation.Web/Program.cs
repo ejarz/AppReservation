@@ -1,7 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using AppReservation.DAL;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,18 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<MyDbContext>(options =>
     options.UseSqlServer(connectionString)
            .UseLazyLoadingProxies());
+
+//builder.Services.AddAutoMapper(typeof(TrainProfile).Assembly);
+
+/*
+builder.Services.AddScoped<ITrainService, TrainService>();
+builder.Services.AddScoped<IStationService, StationService>();
+builder.Services.AddScoped<ICarService, CarService>();
+builder.Services.AddScoped<ISeatService, SeatService>();
+builder.Services.AddScoped<IRouteService, RouteService>();
+builder.Services.AddScoped<IStationRouteService, StationRouteService>();
+builder.Services.AddScoped<IReservationService, ReservationService>();
+*/
 
 var app = builder.Build();
 
