@@ -1,0 +1,37 @@
+﻿@model AppReservation.Web.ViewModels.TrainCreateViewModel
+
+@{
+    ViewData["Title"] = "Dodaj Pociąg";
+}
+
+<h2>Dodaj nowy pociąg</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="TrainId" class="form-label">ID Pociągu (np. IC-104)</label>
+                <input asp-for="TrainId" class="form-control" />
+                <span asp-validation-for="TrainId" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="TrainFormationNum" class="form-label">Numer składu</label>
+                <input asp-for="TrainFormationNum" class="form-control" />
+                <span asp-validation-for="TrainFormationNum" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Zapisz</button>
+            <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

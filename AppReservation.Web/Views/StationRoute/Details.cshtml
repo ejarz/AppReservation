@@ -1,0 +1,30 @@
+﻿@model AppReservation.Web.ViewModels.StationRouteDetailsViewModel
+
+@{
+    ViewData["Title"] = "Szczegóły Stacji";
+}
+
+<h2>Szczegóły stacji #@Model.StationRouteId</h2>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">Kolejność na trasie:</dt>
+        <dd class="col-sm-9">Przystanek nr @Model.Order</dd>
+
+        <dt class="col-sm-3">Stacja:</dt>
+        <dd class="col-sm-9">
+            @(Model.Station != null ? $"{Model.Station.Name}" : "Brak danych o stacji")
+        </dd>
+
+        <dt class="col-sm-3">Planowany przyjazd:</dt>
+        <dd class="col-sm-9">@Model.ArrivalSchedule.ToString("dd.MM.yyyy HH:mm")</dd>
+
+        <dt class="col-sm-3">Planowany odjazd:</dt>
+        <dd class="col-sm-9">@Model.DepartureSchedule.ToString("dd.MM.yyyy HH:mm")</dd>
+    </dl>
+
+    <div class="mt-4">
+        <a asp-action="Update" asp-route-id="@Model.StationRouteId" class="btn btn-warning">Edytuj</a>
+        <a asp-action="Index" asp-route-routeId="@Model.RouteId" class="btn btn-secondary">Powrót do listy</a>
+    </div>
+</div>

@@ -1,0 +1,23 @@
+﻿<!-- Uniwersalny modal do potwierdzenia akcji usunięcia-->
+<div class="modal fade" id="globalDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Potwierdzenie usunięcia</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-start">
+                <p class="mb-1" id="globalDeleteModalText">Czy na pewno chcesz usunąć ten element?</p>
+                <small class="text-muted d-block" id="globalDeleteModalSubtext"></small>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+
+                <form id="globalDeleteForm" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Tak, usuń</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

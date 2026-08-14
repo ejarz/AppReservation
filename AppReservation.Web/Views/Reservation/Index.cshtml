@@ -1,0 +1,91 @@
+﻿@model IEnumerable<AppReservation.Web.ViewModels.ReservationViewModel>
+
+@{
+    ViewData["Title"] = "Lista Rezerwacji";
+}
+
+<h2>Lista Rezerwacji</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<p class="my-3">
+    <a asp-action="Create" class="btn btn-primary">Nowa rezerwacja</a>
+</p>
+
+<div class="table-responsive shadow-sm rounded">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>ID Rezerwacji</th>
+                <th>Trasa nr</th>
+                <th>Wagon nr</th>
+                <th>Miejsce nr</th>
+                <th>Status</th>
+                <th class="text-end pe-4">Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model == null || !Model.Any())
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">Brak zarejestrowanych rezerwacji.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>#@item.ReservationId</td>
+                        <td>@item.RouteId</td>
+                        <td>@item.CarNum</td>
+                        <td>@item.SeatId</td>
+                        <td>
+                            <span class="badge @(item.State == "Potwierdzona" ? "bg-success" : item.State == "Anulowana" ? "bg-danger" : "bg-warning text-dark")">
+                                @item.State
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.ReservationId" class="btn btn-sm btn-info me-1">Szczegóły</a>
+                            <a asp-action="Update" asp-route-id="@item.ReservationId" class="btn btn-sm btn-warning me-1">Edytuj</a>
+
+                            @if (item.State != "Anulowana")
+                            {
+                                <form asp-action="Cancel" asp-route-id="@item.ReservationId" method="post" class="d-inline me-1">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Czy na pewno chcesz anulować tę rezerwację?')">
+                                        Anuluj
+                                    </button>
+                                </form>
+                            }
+
+                            <!-- Globalny przycisk wywołujący modal -->
+                            <button type="button"
+                                    class="btn btn-sm btn-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#globalDeleteModal"
+                                    data-delete-url="@Url.Action("Delete", "Reservation", new { id = item.ReservationId })"
+                                    data-item-name="rezerwację #@item.ReservationId (Trasa: @item.RouteId, Miejsce: @item.SeatId)"
+                                    data-subtext="Spowoduje to trwałe usunięcie wpisu rezerwacji z bazy danych.">
+                                Usuń
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

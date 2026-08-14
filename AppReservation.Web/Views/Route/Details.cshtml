@@ -1,0 +1,58 @@
+﻿@model AppReservation.Web.ViewModels.RouteDetailsViewModel
+
+@{
+    ViewData["Title"] = "Szczegóły Trasy";
+}
+
+<h2>Szczegóły trasy #@Model.RouteId</h2>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">Data odjazdu:</dt>
+        <dd class="col-sm-9">@Model.Date.ToString("dd.MM.yyyy HH:mm")</dd>
+
+        <dt class="col-sm-3">Przypisany pociąg:</dt>
+        <dd class="col-sm-9">
+            @(Model.Train != null ? $"{Model.Train.TrainId}" : "Brak przypisanego pociągu")
+        </dd>
+    </dl>
+
+    <h4 class="mt-4">Przystanki na trasie (@Model.StationRoutes.Count)</h4>
+    @if (Model.StationRoutes.Any())
+    {
+        <ul class="list-group col-md-8">
+            @foreach (var sr in Model.StationRoutes)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Przystanek ID: @sr.StationRouteId
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">Brak stacji przypisanych do tej trasy.</p>
+    }
+
+    <h4 class="mt-4">Rezerwacje (@Model.Reservations.Count)</h4>
+    @if (Model.Reservations.Any())
+    {
+        <ul class="list-group col-md-8">
+            @foreach (var res in Model.Reservations)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Rezerwacja #@res.ReservationId (Status: @res.State)
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">Brak zarejestrowanych rezerwacji dla tej trasy.</p>
+    }
+
+    <div class="mt-4">
+        <a asp-action="Update" asp-route-id="@Model.RouteId" class="btn btn-warning">Edytuj</a>
+        <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
+    </div>
+</div>

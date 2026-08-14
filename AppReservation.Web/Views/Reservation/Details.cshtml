@@ -1,0 +1,46 @@
+﻿@model AppReservation.Web.ViewModels.ReservationDetailsViewModel
+
+@{
+    ViewData["Title"] = "Szczegóły Rezerwacji";
+}
+
+<h2>Szczegóły rezerwacji #@Model.ReservationId</h2>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">ID Rezerwacji:</dt>
+        <dd class="col-sm-9">@Model.ReservationId</dd>
+
+        <dt class="col-sm-3">Status:</dt>
+        <dd class="col-sm-9">
+            <span class="badge @(Model.State == "Potwierdzona" ? "bg-success" : Model.State == "Anulowana" ? "bg-danger" : "bg-warning text-dark")">
+                @Model.State
+            </span>
+        </dd>
+
+        <dt class="col-sm-3">Trasa:</dt>
+        <dd class="col-sm-9">
+            @(Model.Route != null ? $"Trasa ID: {Model.Route.RouteId}" : "Brak danych trasy")
+        </dd>
+
+        <dt class="col-sm-3">Miejsce:</dt>
+        <dd class="col-sm-9">
+            @(Model.Seat != null ? $"Miejsce ID: {Model.Seat.SeatId}" : "Brak danych miejsca")
+        </dd>
+
+        <dt class="col-sm-3">Stacja początkowa:</dt>
+        <dd class="col-sm-9">
+            @(Model.StationRouteFrom != null ? $"Przystanek ID: {Model.StationRouteFrom.StationRouteId}" : "Brak danych")
+        </dd>
+
+        <dt class="col-sm-3">Stacja końcowa:</dt>
+        <dd class="col-sm-9">
+            @(Model.StationRouteTo != null ? $"Przystanek ID: {Model.StationRouteTo.StationRouteId}" : "Brak danych")
+        </dd>
+    </dl>
+
+    <div class="mt-4">
+        <a asp-action="Update" asp-route-id="@Model.ReservationId" class="btn btn-warning">Edytuj</a>
+        <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
+    </div>
+</div>

@@ -1,4 +1,5 @@
 ﻿using AppReservation.Services.DTO.Reservation;
+using AppReservation.Services.DTO.Seat;
 using System;
 using System.Collections.Generic;
 using System.Text;

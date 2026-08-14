@@ -11,7 +11,8 @@ namespace AppReservation.Services.Mapping
     {
         public SeatProfile() 
         {
-            CreateMap<Seat, SeatDto>();
+            CreateMap<Seat, SeatDto>()
+                .ForMember(dest => dest.CarNum, opt => opt.MapFrom(src => src.Car != null ? src.Car.CarNum : 0));
             CreateMap<Seat, SeatDetailsDto>();
             CreateMap<SeatCreateDto, Seat>()
                 .ForMember(dest => dest.SeatId, opt => opt.Ignore())

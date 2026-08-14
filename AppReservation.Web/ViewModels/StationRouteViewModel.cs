@@ -31,6 +31,7 @@ namespace AppReservation.Web.ViewModels
     {
         [Required]
         public int StationRouteId { get; set; }
+        public int RouteId { get; set; }
 
         [Range(1, 200, ErrorMessage = "Kolejność musi być wartością dodatnią.")]
         public int Order { get; set; }
@@ -45,6 +46,7 @@ namespace AppReservation.Web.ViewModels
     public class StationRouteDetailsViewModel
     {
         public int StationRouteId { get; set; }
+        public int RouteId { get; set; }
         public int Order { get; set; }
         public DateTime ArrivalSchedule { get; set; }
         public DateTime DepartureSchedule { get; set; }

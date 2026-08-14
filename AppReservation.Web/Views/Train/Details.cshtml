@@ -1,0 +1,58 @@
+﻿@model AppReservation.Web.ViewModels.TrainDetailsViewModel
+
+@{
+    ViewData["Title"] = "Szczegóły Pociągu";
+}
+
+<h2>Szczegóły pociągu @Model.TrainId</h2>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">ID Pociągu:</dt>
+        <dd class="col-sm-9">@Model.TrainId</dd>
+
+        <dt class="col-sm-3">Numer składu:</dt>
+        <dd class="col-sm-9">@Model.TrainFormationNum</dd>
+    </dl>
+
+    <h4 class="mt-4">Wagony w pociągu (@Model.Cars.Count)</h4>
+    @if (Model.Cars.Any())
+    {
+        <ul class="list-group col-md-6 mb-3">
+            @foreach (var car in Model.Cars)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    @car.DisplayName
+                    <a asp-controller="Car" asp-action="Details" asp-route-id="@car.CarId" class="btn btn-sm btn-outline-info">Miejsca</a>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">Brak przypisanych wagonów.</p>
+    }
+
+    <h4 class="mt-4">Zaplanowane trasy (@Model.Routes.Count)</h4>
+    @if (Model.Routes.Any())
+    {
+        <ul class="list-group col-md-8">
+            @foreach (var route in Model.Routes)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Trasa #@route.RouteId - Odjazd: @route.Date.ToString("dd.MM.yyyy HH:mm")
+                    <a asp-controller="Route" asp-action="Details" asp-route-id="@route.RouteId" class="btn btn-sm btn-outline-info">Szczegóły trasy</a>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">Brak zarejestrowanych tras dla tego pociągu.</p>
+    }
+
+    <div class="mt-4">
+        <a asp-action="Update" asp-route-id="@Model.TrainId" class="btn btn-warning">Edytuj</a>
+        <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
+    </div>
+</div>

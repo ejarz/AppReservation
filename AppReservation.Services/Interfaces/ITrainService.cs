@@ -5,7 +5,7 @@ using System.Text;
 
 namespace AppReservation.Services.Interfaces
 {
-    public interface ITrainServicecs
+    public interface ITrainService
     {
         Task<IEnumerable<TrainDto>> GetAllAsync();
         Task<TrainDetailsDto?> GetByIdAsync(string id);

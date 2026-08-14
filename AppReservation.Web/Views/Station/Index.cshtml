@@ -1,0 +1,70 @@
+﻿@model IEnumerable<AppReservation.Web.ViewModels.StationViewModel>
+
+@{
+    ViewData["Title"] = "Lista Stacji";
+}
+
+<h2>Lista stacji kolejowych</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<p class="my-3">
+    <a asp-action="Create" class="btn btn-primary">Dodaj nową stację</a>
+</p>
+
+<div class="table-responsive shadow-sm rounded">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>ID Stacji</th>
+                <th>Nazwa Stacji</th>
+                <th class="text-end pe-4">Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model == null || !Model.Any())
+            {
+                <tr>
+                    <td colspan="3" class="text-center text-muted py-4">Brak stacji w bazie danych.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>#@item.StationId</td>
+                        <td><strong>@item.Name</strong></td>
+                        <td class="text-end">
+                            <a asp-action="Update" asp-route-id="@item.StationId" class="btn btn-sm btn-warning me-1">Edycja</a>
+                            <a asp-action="Details" asp-route-id="@item.StationId" class="btn btn-sm btn-info me-1">Szczegóły</a>
+
+                            <button type="button"
+                                    class="btn btn-sm btn-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#globalDeleteModal"
+                                    data-delete-url="@Url.Action("Delete", "Station", new { id = item.StationId })"
+                                    data-item-name="stację &quot;@item.Name&quot; (#@item.StationId)"
+                                    data-subtext="Usunięcie stacji może wpłynąć na powiązane trasy i rozkłady jazdy.">
+                                Usuń
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

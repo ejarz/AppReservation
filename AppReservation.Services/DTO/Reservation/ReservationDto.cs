@@ -8,6 +8,7 @@ namespace AppReservation.Services.DTO.Reservation
     {
         public int ReservationId { get; set; }
         public int RouteId { get; set; }
+        public int CarNum { get; set; }
         public int SeatId { get; set; }
         public string State { get; set; } = string.Empty;
     }

@@ -1,0 +1,80 @@
+﻿@model IEnumerable<AppReservation.Web.ViewModels.SeatViewModel>
+
+@{
+    ViewData["Title"] = "Lista Miejsc";
+    int? filterCarId = ViewBag.CarId as int?;
+}
+
+<h2>Lista miejsc @(filterCarId.HasValue ? $"w Wagonie #{filterCarId.Value}" : "")</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<p class="my-3">
+    <a asp-action="Create" asp-route-carId="@filterCarId" class="btn btn-primary">Dodaj nowe miejsce</a>
+    @if (filterCarId.HasValue)
+    {
+        <a asp-action="Index" class="btn btn-outline-secondary ms-2">Pokaż wszystkie miejsca</a>
+    }
+</p>
+
+<div class="table-responsive shadow-sm rounded">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>ID miejsca</th>
+                <th>ID wagonu</th>
+                <th>Numer miejsca</th>
+                <th>Numer wagonu</th>
+                <th class="text-end pe-4">Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model == null || !Model.Any())
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">Brak miejsc do wyświetlenia.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.SeatId</td>
+                        <td>@item.CarId</td>
+                        <td>#@item.SeatNum</td>
+                        <td>#@item.CarNum</td>
+                        <td class="text-end">
+                            <a asp-action="Update" asp-route-id="@item.SeatId" class="btn btn-sm btn-warning me-1">Edycja</a>
+                            <a asp-action="Details" asp-route-id="@item.SeatId" class="btn btn-sm btn-info me-1">Szczegóły</a>
+
+                            <!-- Przycisk wywołuje modal-->
+                            <button type="button"
+                                    class="btn btn-sm btn-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#globalDeleteModal"
+                                    data-delete-url="@Url.Action("Delete", "Seat", new { id = item.SeatId })"
+                                    data-item-name="@item.DisplayName (Wagon ID: @item.CarId)"
+                                    data-subtext="Ta operacja może usunąć powiązane rezerwacje tego miejsca.">
+                                Usuń
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

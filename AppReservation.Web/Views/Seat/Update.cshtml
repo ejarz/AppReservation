@@ -1,0 +1,33 @@
+﻿@model AppReservation.Web.ViewModels.SeatUpdateViewModel
+
+@{
+    ViewData["Title"] = "Edycja Miejsca";
+}
+
+<h2>Edycja miejsca #@Model.SeatId</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Update">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <input type="hidden" asp-for="SeatId" />
+
+            <div class="form-group mb-3">
+                <label asp-for="SeatNum" class="form-label">Numer miejsca (1-100)</label>
+                <input asp-for="SeatNum" class="form-control" type="number" />
+                <span asp-validation-for="SeatNum" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-warning">Zapisz zmiany</button>
+            <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

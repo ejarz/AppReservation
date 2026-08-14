@@ -1,0 +1,39 @@
+﻿@model AppReservation.Web.ViewModels.SeatCreateViewModel
+
+@{
+    ViewData["Title"] = "Dodaj Miejsce";
+}
+
+<h2>Dodaj nowe miejsce</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="CarId" class="form-label">Wybierz Wagon</label>
+                <select asp-for="CarId" asp-items="ViewBag.CarsList" class="form-select">
+                    <option value="">Wybierz wagon</option>
+                </select>
+                <span asp-validation-for="CarId" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="SeatNum" class="form-label">Numer miejsca (1-100)</label>
+                <input asp-for="SeatNum" class="form-control" type="number" />
+                <span asp-validation-for="SeatNum" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Zapisz</button>
+            <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

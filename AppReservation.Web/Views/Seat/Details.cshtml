@@ -1,0 +1,44 @@
+﻿@model AppReservation.Web.ViewModels.SeatDetailsViewModel
+
+@{
+    ViewData["Title"] = "Szczegóły Miejsca";
+}
+
+<h2>Szczegóły miejsca #@Model.SeatId</h2>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">ID Miejsca:</dt>
+        <dd class="col-sm-9">@Model.SeatId</dd>
+
+        <dt class="col-sm-3">Numer miejsca:</dt>
+        <dd class="col-sm-9">@Model.SeatNum</dd>
+
+        <dt class="col-sm-3">Wagon:</dt>
+        <dd class="col-sm-9">
+            @(Model.Car != null ? $"Wagon nr {Model.Car.CarNum} (Pociąg: {Model.Car.TrainId})" : "Brak danych o wagonie")
+        </dd>
+    </dl>
+
+    <h4 class="mt-4">Rezerwacje przypisane do tego miejsca (@Model.Reservations.Count)</h4>
+    @if (Model.Reservations.Any())
+    {
+        <ul class="list-group col-md-8">
+            @foreach (var res in Model.Reservations)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Rezerwacja #@res.ReservationId (Status: @res.State)
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">Brak zarejestrowanych rezerwacji dla tego miejsca.</p>
+    }
+
+    <div class="mt-4">
+        <a asp-action="Update" asp-route-id="@Model.SeatId" class="btn btn-warning">Edytuj</a>
+        <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
+    </div>
+</div>

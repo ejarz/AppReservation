@@ -1,0 +1,76 @@
+﻿@model IEnumerable<AppReservation.Web.ViewModels.StationRouteViewModel>
+
+@{
+    ViewData["Title"] = "Stacje na trasie";
+    int routeId = ViewBag.RouteId;
+}
+
+<h2>Stacje dla trasy #@routeId</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<p class="my-3">
+    <a asp-action="Create" asp-route-routeId="@routeId" class="btn btn-primary">Dodaj przystanek</a>
+    <a asp-controller="Route" asp-action="Index" class="btn btn-outline-secondary ms-2">Powrót do listy tras</a>
+</p>
+
+<div class="table-responsive shadow-sm rounded">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>Kolejność</th>
+                <th>ID Stacji</th>
+                <th>Przyjazd</th>
+                <th>Odjazd</th>
+                <th class="text-end pe-4">Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model == null || !Model.Any())
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">Brak przystanków zdefiniowanych dla tej trasy.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model.OrderBy(x => x.Order))
+                {
+                    <tr>
+                        <td><span class="badge bg-secondary">#@item.Order</span></td>
+                        <td>@item.StationId</td>
+                        <td>@item.ArrivalSchedule.ToString("HH:mm (dd.MM)")</td>
+                        <td>@item.DepartureSchedule.ToString("HH:mm (dd.MM)")</td>
+                        <td class="text-end">
+                            <a asp-action="Update" asp-route-id="@item.StationRouteId" class="btn btn-sm btn-warning me-1">Edycja</a>
+                            <a asp-action="Details" asp-route-id="@item.StationRouteId" class="btn btn-sm btn-info me-1">Szczegóły</a>
+
+                            <button type="button"
+                                    class="btn btn-sm btn-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#globalDeleteModal"
+                                    data-delete-url="@Url.Action("Delete", new { id = item.StationRouteId })"
+                                    data-item-name="przystanek #@item.Order (Stacja ID: @item.StationId)"
+                                    data-subtext="Usunięcie tego punktu zmieni trasę przejazdu.">
+                                Usuń
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

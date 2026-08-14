@@ -1,0 +1,172 @@
+﻿@model AppReservation.Web.ViewModels.ReservationCreateViewModel
+
+@{
+    ViewData["Title"] = "Nowa Rezerwacja";
+}
+
+<h2>Utwórz nową rezerwację</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <!-- Trasa -->
+            <div class="form-group mb-3">
+                <label asp-for="RouteId" class="form-label fw-bold">Wybierz trasę</label>
+                <select asp-for="RouteId" id="routeSelect" asp-items="ViewBag.RoutesList" class="form-select">
+                    <option value="">Wybierz trasę z listy</option>
+                </select>
+                <span asp-validation-for="RouteId" class="text-danger"></span>
+            </div>
+
+            <!--Stacja początkowa -->
+            <div class="form-group mb-3">
+                <label asp-for="StationRouteFromId" class="form-label">Stacja początkowa</label>
+                <select asp-for="StationRouteFromId" id="stationFromSelect" class="form-select" disabled>
+                    <option value="">Najpierw wybierz trasę</option>
+                </select>
+                <span asp-validation-for="StationRouteFromId" class="text-danger"></span>
+            </div>
+
+            <!-- Stacja końcowa -->
+            <div class="form-group mb-3">
+                <label asp-for="StationRouteToId" class="form-label">Stacja końcowa</label>
+                <select asp-for="StationRouteToId" id="stationToSelect" class="form-select" disabled>
+                    <option value="">Najpierw wybierz trasę</option>
+                </select>
+                <span asp-validation-for="StationRouteToId" class="text-danger"></span>
+            </div>
+
+            <!-- Wagon -->
+            <div class="form-group mb-3">
+                <label asp-for="CarId" class="form-label">Wybierz wagon</label>
+                <select asp-for="CarId" id="carSelect" class="form-select" disabled>
+                    <option value="">Najpierw wybierz trasę</option>
+                </select>
+            </div>
+
+            <!-- Wolne miejsce -->
+            <div class="form-group mb-4">
+                <label asp-for="SeatId" class="form-label fw-bold">Wybierz miejsce</label>
+                <select asp-for="SeatId" id="seatSelect" class="form-select" disabled>
+                    <option value="">Najpierw wybierz wagon</option>
+                </select>
+                <span asp-validation-for="SeatId" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-ticket-perforated me-1"></i>Zarezerwuj
+            </button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const routeSelect = document.getElementById('routeSelect');
+            const stationFromSelect = document.getElementById('stationFromSelect');
+            const stationToSelect = document.getElementById('stationToSelect');
+            const carSelect = document.getElementById('carSelect');
+            const seatSelect = document.getElementById('seatSelect');
+
+            function resetSelect(selectElement, defaultText) {
+                selectElement.innerHTML = `<option value="">${defaultText}</option>`;
+                selectElement.disabled = true;
+            }
+
+            // 1. Zmiana trasy
+            routeSelect.addEventListener('change', async () => {
+                const routeId = routeSelect.value;
+
+                resetSelect(stationFromSelect, '-- Wybierz stację początkową --');
+                resetSelect(stationToSelect, '-- Wybierz stację docelową --');
+                resetSelect(carSelect, '-- Wybierz wagon --');
+                resetSelect(seatSelect, '-- Najpierw wybierz wagon --');
+
+                if (!routeId) return;
+
+                try {
+                    const response = await fetch(`/Reservation/GetRouteData?routeId=${routeId}`);
+                    if (!response.ok) {
+                        console.error('Błąd HTTP trasy:', response.status);
+                        return;
+                    }
+
+                    const data = await response.json();
+                    console.log('Pobrane dane trasy:', data);
+
+                    // Stacje
+                    if (data.stations && data.stations.length > 0) {
+                        data.stations.forEach(s => {
+                            stationFromSelect.add(new Option(s.name, s.id));
+                            stationToSelect.add(new Option(s.name, s.id));
+                        });
+                        stationFromSelect.disabled = false;
+                        stationToSelect.disabled = false;
+                    }
+
+                    // Wagony
+                    if (data.cars && data.cars.length > 0) {
+                        data.cars.forEach(c => {
+                            carSelect.add(new Option(c.name, c.id));
+                        });
+                        carSelect.disabled = false;
+                    } else {
+                        carSelect.innerHTML = `<option value="">Brak wagonów w tym składzie</option>`;
+                    }
+
+                } catch (err) {
+                    console.error('Błąd pobierania trasy:', err);
+                }
+            });
+
+            // 2. Zmiana wagonu
+            carSelect.addEventListener('change', async () => {
+                const carId = carSelect.value;
+                const routeId = routeSelect.value;
+
+                resetSelect(seatSelect, '-- Wybierz wolne miejsce --');
+
+                if (!carId || !routeId) return;
+
+                try {
+                    console.log(`Pobieranie miejsc dla: CarId=${carId}, RouteId=${routeId}`);
+                    const response = await fetch(`/Reservation/GetAvailableSeats?carId=${carId}&routeId=${routeId}`);
+
+                    if (!response.ok) {
+                        console.error('Błąd HTTP miejsc:', response.status);
+                        return;
+                    }
+
+                    const seats = await response.json();
+                    console.log('Pobrane miejsca z serwera:', seats);
+
+                    if (!seats || seats.length === 0) {
+                        seatSelect.innerHTML = `<option value="">Brak wolnych miejsc w tym wagonie</option>`;
+                        seatSelect.disabled = true;
+                        return;
+                    }
+
+                    // Wypełnienie listy miejsc
+                    seats.forEach(s => {
+                        seatSelect.add(new Option(s.name, s.id));
+                    });
+
+                    // Odblokowanie pola wyboru
+                    seatSelect.disabled = false;
+
+                } catch (err) {
+                    console.error('Błąd połączenia z serwerem:', err);
+                }
+            });
+        });
+    </script>
+}

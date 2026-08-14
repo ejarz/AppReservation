@@ -6,6 +6,8 @@ namespace AppReservation.Web.ViewModels
     {
         public int SeatId { get; set; }
         public int CarId { get; set; }
+        public int CarNum { get; set; }
+
         public int SeatNum { get; set; }
         //pomocnicze
         public string DisplayName => $"Miejsce nr {SeatNum}";
@@ -14,7 +16,10 @@ namespace AppReservation.Web.ViewModels
     public class SeatCreateViewModel
     {
         [Required(ErrorMessage = "Wagon jest wymagany.")]
-        public int CarId { get; set; }
+        public int CarId { get; set; } 
+
+        [Required(ErrorMessage = "Wagon jest wymagany.")]
+        public int CarNum { get; set; }
 
         [Required(ErrorMessage = "Nr miejsca jest wymagane.")]
         [Range(1, 100, ErrorMessage = "Nr miejsca musi być z przedziału 1-100.")]

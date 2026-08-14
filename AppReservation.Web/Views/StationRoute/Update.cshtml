@@ -1,0 +1,46 @@
+﻿@model AppReservation.Web.ViewModels.StationRouteUpdateViewModel
+
+@{
+    ViewData["Title"] = "Edycja Stacji";
+}
+
+<h2>Edycja stacji #@Model.StationRouteId</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Update">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <input type="hidden" asp-for="StationRouteId" />
+            <input type="hidden" asp-for="RouteId" />
+
+            <div class="form-group mb-3">
+                <label asp-for="Order" class="form-label">Kolejność przystanku</label>
+                <input asp-for="Order" class="form-control" type="number" />
+                <span asp-validation-for="Order" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="ArrivalSchedule" class="form-label">Planowany przyjazd</label>
+                <input asp-for="ArrivalSchedule" class="form-control" type="datetime-local" value="@Model.ArrivalSchedule.ToString("yyyy-MM-ddTHH:mm")" />
+                <span asp-validation-for="ArrivalSchedule" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="DepartureSchedule" class="form-label">Planowany odjazd</label>
+                <input asp-for="DepartureSchedule" class="form-control" type="datetime-local" value="@Model.DepartureSchedule.ToString("yyyy-MM-ddTHH:mm")" />
+                <span asp-validation-for="DepartureSchedule" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-warning">Zapisz zmiany</button>
+            <a asp-action="Index" asp-route-routeId="@Model.RouteId" class="btn btn-secondary">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -11,8 +11,8 @@ namespace AppReservation.Services.Mapping
     {
         public ReservationProfile() 
         {
-            CreateMap<Reservation, ReservationDto>();
-            CreateMap<Reservation, ReservationDetailsDto>();
+            CreateMap<Reservation, ReservationDto>()
+                .ForMember(dest => dest.CarNum, opt => opt.MapFrom(src => src.Seat != null && src.Seat.Car != null ? src.Seat.Car.CarNum : 0));
             CreateMap<ReservationCreateDto, Reservation>()
                 .ForMember(dest => dest.ReservationId, opt => opt.Ignore())
                 .ForMember(dest => dest.Seat, opt => opt.Ignore())
@@ -29,6 +29,7 @@ namespace AppReservation.Services.Mapping
                 .ForMember(dest => dest.StationRouteFrom, opt => opt.Ignore())
                 .ForMember(dest => dest.StationRouteTo, opt => opt.Ignore())
                 .ForMember(dest => dest.SeatId, opt => opt.Condition(src => src.SeatId.HasValue));
+            CreateMap<Reservation, ReservationDetailsDto>();
         }
     }
 }

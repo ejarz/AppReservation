@@ -1,0 +1,39 @@
+﻿@model AppReservation.Web.ViewModels.StationDetailsViewModel
+
+@{
+    ViewData["Title"] = "Szczegóły Stacji";
+}
+
+<h2>Szczegóły stacji @Model.Name</h2>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">ID Stacji:</dt>
+        <dd class="col-sm-9">#@Model.StationId</dd>
+
+        <dt class="col-sm-3">Nazwa Stacji:</dt>
+        <dd class="col-sm-9">@Model.Name</dd>
+    </dl>
+
+    <h4 class="mt-4">Trasy przebiegające przez tę stację (@Model.StationRoutes.Count)</h4>
+    @if (Model.StationRoutes.Any())
+    {
+        <ul class="list-group col-md-8">
+            @foreach (var sr in Model.StationRoutes)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Przystanek na trasie ID: #@sr.RouteId (Kolejność: @sr.Order)
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">Brak zarejestrowanych tras przebiegających przez tę stację.</p>
+    }
+
+    <div class="mt-4">
+        <a asp-action="Update" asp-route-id="@Model.StationId" class="btn btn-warning">Edytuj</a>
+        <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
+    </div>
+</div>

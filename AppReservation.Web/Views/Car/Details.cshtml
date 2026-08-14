@@ -1,0 +1,42 @@
+﻿@model AppReservation.Web.ViewModels.CarDetailsViewModel
+
+@{
+    ViewData["Title"] = "Szczegóły Wagonu";
+}
+
+<h2>Szczegóły Wagonu</h2>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">ID Wagonu:</dt>
+        <dd class="col-sm-9">@Model.CarId</dd>
+
+        <dt class="col-sm-3">Numer wagonu:</dt>
+        <dd class="col-sm-9">@Model.CarNum</dd>
+
+        <dt class="col-sm-3">Przypisany pociąg:</dt>
+        <dd class="col-sm-9">@Model.TrainId</dd>
+    </dl>
+
+    <h4 class="mt-4">Miejsca w tym wagonie (@Model.Seats.Count)</h4>
+    @if (Model.Seats.Any())
+    {
+        <ul class="list-group col-md-6">
+            @foreach (var seat in Model.Seats)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Miejsce ID: @seat.SeatId
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">Brak przypisanych miejsc w tym wagonie.</p>
+    }
+
+    <div class="mt-4">
+        <a asp-action="Update" asp-route-id="@Model.CarId" class="btn btn-warning">Edytuj</a>
+        <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
+    </div>
+</div>

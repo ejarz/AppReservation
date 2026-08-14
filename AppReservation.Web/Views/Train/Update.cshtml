@@ -1,0 +1,38 @@
+﻿@model AppReservation.Web.ViewModels.TrainUpdateViewModel
+
+@{
+    ViewData["Title"] = "Edycja Pociągu";
+}
+
+<h2>Edycja pociągu @Model.TrainId</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <input type="hidden" asp-for="TrainId" />
+
+            <div class="form-group mb-3">
+                <label class="form-label">ID Pociągu</label>
+                <input value="@Model.TrainId" class="form-control" disabled />
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="TrainFormationNum" class="form-label">Numer składu</label>
+                <input asp-for="TrainFormationNum" class="form-control" />
+                <span asp-validation-for="TrainFormationNum" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-warning">Zapisz zmiany</button>
+            <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
