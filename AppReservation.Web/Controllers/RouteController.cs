@@ -19,18 +19,44 @@ namespace AppReservation.Web.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var dtos = await _routeService.GetAllAsync();
-            var model = _mapper.Map<IEnumerable<RouteViewModel>>(dtos);
-            return View(model);
+            try
+            {
+                var dtos = await _routeService.GetAllAsync();
+                var model = _mapper.Map<IEnumerable<RouteViewModel>>(dtos);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy tras.";
+                return View(new List<RouteViewModel>());
+            }
         }
 
         public async Task<IActionResult> Details(int id)
         {
-            var dto = await _routeService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy id trasy.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var model = _mapper.Map<RouteDetailsViewModel>(dto);
-            return View(model);
+            try
+            {
+                var dto = await _routeService.GetByIdAsync(id);
+                if (dto == null)
+                {
+                    TempData["ErrorMessage"] = "Nie znaleziono trasy.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var model = _mapper.Map<RouteDetailsViewModel>(dto);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas pobierania szczegółów trasy.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         public IActionResult Create()
@@ -57,12 +83,27 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił nieoczekiwany błąd podczas zapisywania trasy.");
+                return View(model);
+            }
         }
 
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Update(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator trasy.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var dto = await _routeService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (dto == null)
+            {
+                TempData["ErrorMessage"] = "Nie znaleziono trasy do edycji.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var model = _mapper.Map<RouteUpdateViewModel>(dto);
             return View(model);
@@ -70,9 +111,13 @@ namespace AppReservation.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, RouteUpdateViewModel model)
+        public async Task<IActionResult> Update(int id, RouteUpdateViewModel model)
         {
-            if (id != model.RouteId) return BadRequest();
+            if (id != model.RouteId)
+            {
+                TempData["ErrorMessage"] = "Niezgodność identyfikatorów edytowanej trasy.";
+                return RedirectToAction(nameof(Index));
+            }
             if (!ModelState.IsValid) return View(model);
 
             try
@@ -80,7 +125,11 @@ namespace AppReservation.Web.Controllers
                 var dto = _mapper.Map<RouteUpdateDto>(model);
                 var updated = await _routeService.UpdateAsync(id, dto);
 
-                if (!updated) return NotFound();
+                if (!updated)
+                {
+                    TempData["ErrorMessage"] = "Wskazana trasa nie istnieje lub została usunięta.";
+                    return RedirectToAction(nameof(Index));
+                }
 
                 TempData["SuccessMessage"] = "Dane trasy zostały pomyślnie zaktualizowane.";
                 return RedirectToAction(nameof(Index));
@@ -90,12 +139,23 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas aktualizacji danych trasy.");
+                return View(model);
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator trasy.";
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 var deleted = await _routeService.DeleteAsync(id);
@@ -111,6 +171,10 @@ namespace AppReservation.Web.Controllers
             catch (InvalidOperationException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd bazy danych podczas próby usunięcia trasy.";
             }
 
             return RedirectToAction(nameof(Index));

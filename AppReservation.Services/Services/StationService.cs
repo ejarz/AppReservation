@@ -36,7 +36,8 @@ namespace AppReservation.Services.Services
             if (id <= 0) return null;
 
             var station = await _context.Stations
-                .Include(s => s.StationRoutes) // niekoniecznie - powiązane trasy
+                .Include(s => s.StationRoutes)
+                    .ThenInclude(r => r.Route)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.StationId == id);
 
@@ -47,6 +48,25 @@ namespace AppReservation.Services.Services
 
         public async Task<StationDto> CreateAsync(StationCreateDto dto)
         {
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Dane stacji nie mogą być puste.");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Name))
+            {
+                throw new InvalidOperationException("Nazwa stacji jest wymagana i nie może składać się wyłącznie z białych znaków.");
+            }
+
+            string cleanName = dto.Name.Trim();
+            if (cleanName.Length < 2)
+            {
+                throw new InvalidOperationException("Nazwa stacji musi mieć co najmniej 2 znaki.");
+            }
+            if (cleanName.Length > 100)
+            {
+                throw new InvalidOperationException("Nazwa stacji nie może przekraczać 100 znaków.");
+            }
             bool exists = await _context.Stations
                 .AnyAsync(s => s.Name.ToLower() == dto.Name.Trim().ToLower());
 
@@ -65,8 +85,25 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> UpdateAsync(int id, StationUpdateDto dto)
         {
+            if (id <= 0 || dto == null) return false;
+
             var existingStation = await _context.Stations.FindAsync(id);
             if (existingStation == null) return false;
+
+            if (string.IsNullOrWhiteSpace(dto.Name))
+            {
+                throw new InvalidOperationException("Nazwa stacji nie może być pusta.");
+            }
+
+            string cleanName = dto.Name.Trim();
+            if (cleanName.Length < 2)
+            {
+                throw new InvalidOperationException("Nazwa stacji musi mieć co najmniej 2 znaki.");
+            }
+            if (cleanName.Length > 100)
+            {
+                throw new InvalidOperationException("Nazwa stacji nie może przekraczać 100 znaków.");
+            }
 
             if (!string.Equals(existingStation.Name, dto.Name, StringComparison.OrdinalIgnoreCase))
             {
@@ -89,6 +126,8 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> DeleteAsync(int id)
         {
+            if (id <= 0) return false;
+
             var station = await _context.Stations
                 .Include(s => s.StationRoutes)
                 .FirstOrDefaultAsync(s => s.StationId == id);

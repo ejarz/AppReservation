@@ -19,20 +19,45 @@ namespace AppReservation.Web.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var dtos = await _stationService.GetAllAsync();
-            var model = _mapper.Map<IEnumerable<StationViewModel>>(dtos);
+            try
+            {
+                var dtos = await _stationService.GetAllAsync();
+                var model = _mapper.Map<IEnumerable<StationViewModel>>(dtos);
 
-            return View(model);
+                return View(model);
+            }
+            catch (Exception) 
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy stacji.";
+                return View(new List<StationViewModel>());
+            }
         }
 
         public async Task<IActionResult> Details(int id)
         {
-            var dto = await _stationService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator stacji.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var model = _mapper.Map<StationDetailsViewModel>(dto);
+            try
+            {
+                var dto = await _stationService.GetByIdAsync(id);
+                if (dto == null)
+                {
+                    TempData["ErrorMessage"] = "Nie znaleziono wskazanej stacji.";
+                    return RedirectToAction(nameof(Index));
+                }
 
-            return View(model);
+                var model = _mapper.Map<StationDetailsViewModel>(dto);
+                return View(model);
+            } 
+            catch (Exception) 
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas pobierania szczegółów stacji.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         public IActionResult Create()
@@ -61,23 +86,50 @@ namespace AppReservation.Web.Controllers
 
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił nieoczekiwany błąd podczas zapisywania stacji.");
+                return View(model);
+            }
         }
 
         public async Task<IActionResult> Update(int id)
         {
-            var dto = await _stationService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator stacji.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var model = _mapper.Map<StationUpdateViewModel>(dto);
+            try
+            {
+                var dto = await _stationService.GetByIdAsync(id);
+                if (dto == null)
+                {
+                    TempData["ErrorMessage"] = "Nie znaleziono stacji do edycji.";
+                    return RedirectToAction(nameof(Index));
+                }
 
-            return View(model);
+                var model = _mapper.Map<StationUpdateViewModel>(dto);
+
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas pobierania danych stacji.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(int id, StationUpdateViewModel model)
         {
-            if (id != model.StationId) return BadRequest();
+            if (id != model.StationId)
+            {
+                TempData["ErrorMessage"] = "Niezgodność identyfikatorów edytowanej stacji.";
+                return RedirectToAction(nameof(Index));
+            }
             if (!ModelState.IsValid) return View(model);
 
             try
@@ -85,7 +137,11 @@ namespace AppReservation.Web.Controllers
                 var dto = _mapper.Map<StationUpdateDto>(model);
                 var updated = await _stationService.UpdateAsync(id, dto);
 
-                if (!updated) return NotFound();
+                if (!updated)
+                {
+                    TempData["ErrorMessage"] = "Wskazana stacja nie istnieje lub została usunięta.";
+                    return RedirectToAction(nameof(Index));
+                }
 
                 TempData["SuccessMessage"] = "Nazwa stacji została zaktualizowana.";
                 return RedirectToAction(nameof(Index));
@@ -95,12 +151,23 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas zapisywania zmian stacji.");
+                return View(model);
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator stacji.";
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 var deleted = await _stationService.DeleteAsync(id);
@@ -116,6 +183,10 @@ namespace AppReservation.Web.Controllers
             catch (InvalidOperationException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Nie można usunąć stacji, ponieważ jest powiązana z trasami lub rezerwacjami.";
             }
 
             return RedirectToAction(nameof(Index));

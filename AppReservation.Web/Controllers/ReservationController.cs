@@ -24,15 +24,33 @@ namespace AppReservation.Web.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var dtos = await _reservationService.GetAllAsync();
-            var model = _mapper.Map<IEnumerable<ReservationViewModel>>(dtos);
-            return View(model);
+            try
+            {
+                var dtos = await _reservationService.GetAllAsync();
+                var model = _mapper.Map<IEnumerable<ReservationViewModel>>(dtos);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy rezerwacji.";
+                return View(Enumerable.Empty<ReservationViewModel>());
+            }
         }
 
         public async Task<IActionResult> Details(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy id rezerwacji.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var dto = await _reservationService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (dto == null)
+            {
+                TempData["ErrorMessage"] = "Nie znaleziono rezerwacji.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var model = _mapper.Map<ReservationDetailsViewModel>(dto);
             return View(model);
@@ -76,15 +94,30 @@ namespace AppReservation.Web.Controllers
             {
                 ModelState.AddModelError(string.Empty, ex.Message);
                 await ReloadRoutes();
-
+                return View(model);
+            }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas zapisywania rezerwacji.");
+                await ReloadRoutes();
                 return View(model);
             }
         }
 
         public async Task<IActionResult> Update(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy id rezerwacji.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var dto = await _reservationService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (dto == null)
+            {
+                TempData["ErrorMessage"] = "Nie znaleziono rezerwacji.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var model = _mapper.Map<ReservationUpdateViewModel>(dto);
             return View(model);
@@ -94,13 +127,21 @@ namespace AppReservation.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(int id, ReservationUpdateViewModel model)
         {
-            if (id != model.ReservationId) return BadRequest();
+            if (id != model.ReservationId)
+            {
+                TempData["ErrorMessage"] = "Niezgodność identyfikatorów rezerwacji.";
+                return RedirectToAction(nameof(Index));
+            }
             if (!ModelState.IsValid) return View(model);
 
             try
             {
                 var updated = await _reservationService.UpdateStatusAsync(id, model.State);
-                if (!updated) return NotFound();
+                if (!updated)
+                {
+                    TempData["ErrorMessage"] = "Nie znaleziono rezerwacji.";
+                    return RedirectToAction(nameof(Index));
+                }
 
                 TempData["SuccessMessage"] = "Status rezerwacji został pomyślnie zmieniony.";
                 return RedirectToAction(nameof(Index));
@@ -110,20 +151,42 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas zmiany statusu rezerwacji.");
+                return View(model);
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Cancel(int id)
         {
-            var cancelled = await _reservationService.CancelReservationAsync(id);
-            if (!cancelled)
+            if (id <= 0)
             {
-                TempData["ErrorMessage"] = "Nie udało się anulować rezerwacji.";
+                TempData["ErrorMessage"] = "Nieprawidłowy id rezerwacji.";
+                return RedirectToAction(nameof(Index));
             }
-            else
+
+            try
             {
-                TempData["SuccessMessage"] = "Rezerwacja została anulowana.";
+                var cancelled = await _reservationService.CancelReservationAsync(id);
+                if (!cancelled)
+                {
+                    TempData["ErrorMessage"] = "Nie udało się anulować rezerwacji.";
+                }
+                else
+                {
+                    TempData["SuccessMessage"] = "Rezerwacja została anulowana.";
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas anulowania rezerwacji.";
             }
 
             return RedirectToAction(nameof(Index));
@@ -133,6 +196,12 @@ namespace AppReservation.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy id rezerwacji.";
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 var deleted = await _reservationService.DeleteAsync(id);
@@ -149,6 +218,10 @@ namespace AppReservation.Web.Controllers
             {
                 TempData["ErrorMessage"] = ex.Message;
             }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas usuwania rezerwacji.";
+            }
 
             return RedirectToAction(nameof(Index));
         }
@@ -156,7 +229,11 @@ namespace AppReservation.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> GetRouteData(int routeId)
         {
-            var route = await _context.Routes
+            try
+            {
+                if (routeId <= 0) return Json(new { stations = new object[] { }, cars = new object[] { } });
+
+                var route = await _context.Routes
                 .Include(r => r.StationRoutes)
                     .ThenInclude(sr => sr.Station)
                 .Include(r => r.Train)
@@ -164,24 +241,29 @@ namespace AppReservation.Web.Controllers
                 .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.RouteId == routeId);
 
-            if (route == null) return NotFound();
+                if (route == null) return NotFound();
 
-            var stations = route.StationRoutes
-                .OrderBy(sr => sr.Order)
-                .Select(sr => new
-                {
-                    id = sr.StationRouteId,
-                    name = $"#{sr.Order} {sr.Station?.Name ?? "Stacja #" + sr.StationId} (Odj: {sr.DepartureSchedule:HH:mm})"
-                });
+                var stations = route.StationRoutes
+                    .OrderBy(sr => sr.Order)
+                    .Select(sr => new
+                    {
+                        id = sr.StationRouteId,
+                        name = $"#{sr.Order} {sr.Station?.Name ?? "Stacja #" + sr.StationId} (Odj: {sr.DepartureSchedule:HH:mm})"
+                    });
 
-            var cars = (route.Train?.Cars ?? Enumerable.Empty<AppReservation.Model.Car>())
-                .Select(c => new
-                {
-                    id = c.CarId,
-                    name = $"Wagon nr {c.CarNum} (ID: #{c.CarId})"
-                });
+                var cars = (route.Train?.Cars ?? Enumerable.Empty<AppReservation.Model.Car>())
+                    .Select(c => new
+                    {
+                        id = c.CarId,
+                        name = $"Wagon nr {c.CarNum} (ID: #{c.CarId})"
+                    });
 
-            return Json(new { stations, cars });
+                return Json(new { stations, cars });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { error = ex.Message });
+            }
         }
 
         [HttpGet]
@@ -227,7 +309,11 @@ namespace AppReservation.Web.Controllers
 
         public async Task ReloadRoutes()
         {
-            var routes = await _context.Routes.Include(r => r.Train).AsNoTracking().ToListAsync();
+            var routes = await _context.Routes
+                .Include(r => r.Train)
+                .AsNoTracking()
+                .ToListAsync();
+
             ViewBag.RoutesList = routes.Select(r => new SelectListItem
             {
                 Value = r.RouteId.ToString(),

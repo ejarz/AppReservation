@@ -49,6 +49,17 @@ namespace AppReservation.Services.Services
 
         public async Task<TrainDto> CreateAsync(TrainCreateDto dto)
         {
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Dane pociągu nie mogą być puste.");
+            }
+
+            string cleanTrainId = dto.TrainId.Trim();
+            if (cleanTrainId.Length < 2 || cleanTrainId.Length > 20)
+            {
+                throw new InvalidOperationException("Identyfikator pociągu musi mieć od 2 do 20 znaków.");
+            }
+
             var entity = _mapper.Map<Train>(dto);
 
             if (string.IsNullOrWhiteSpace(entity.TrainId))
@@ -89,6 +100,7 @@ namespace AppReservation.Services.Services
 
             var train = await _context.Trains
                 .Include(t => t.Routes)
+                .Include(t => t.Cars)
                 .FirstOrDefaultAsync(t => t.TrainId == id);
 
             if (train == null) return false;
@@ -96,6 +108,11 @@ namespace AppReservation.Services.Services
             if (train.Routes != null && train.Routes.Any())
             {
                 throw new InvalidOperationException("Nie można usunąć pociągu, który jest przypisany do istniejących tras.");
+            }
+
+            if (train.Cars != null && train.Cars.Any())
+            {
+                throw new InvalidOperationException($"Nie można usunąć pociągu', ponieważ są do niego przypisane wagony. Najpierw usuń wagony tego składu.");
             }
 
             _context.Trains.Remove(train);

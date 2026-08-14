@@ -30,6 +30,7 @@ namespace AppReservation.Services.Services
                 .Include(sr => sr.Station)
                 .Include(sr => sr.Route)
                 .Where(sr => sr.RouteId == routeId)
+                .OrderBy(sr => sr.Order)
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -53,10 +54,27 @@ namespace AppReservation.Services.Services
 
         public async Task<StationRouteDto> CreateAsync(int routeId, StationRouteCreateDto dto)
         {
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Dane przystanku nie mogą być puste.");
+            }
+
+            if (routeId <= 0 || dto.StationId <= 0)
+            {
+                throw new InvalidOperationException("Wymagane jest poprawne ID trasy oraz stacji.");
+            }
+
             var routeExists = await _context.Routes.AnyAsync(r => r.RouteId == routeId);
+            
             if (!routeExists)
             {
                 throw new InvalidOperationException($"Trasa o ID {routeId} nie istnieje.");
+            }
+
+            var stationExists = await _context.Stations.AnyAsync(s => s.StationId == dto.StationId);
+            if (!stationExists)
+            {
+                throw new InvalidOperationException($"Stacja o ID {dto.StationId} nie istnieje w bazie danych.");
             }
 
             bool stationAlreadyOnRoute = await _context.StationRoutes
@@ -65,6 +83,23 @@ namespace AppReservation.Services.Services
             if (stationAlreadyOnRoute)
             {
                 throw new InvalidOperationException($"Stacja o ID {dto.StationId} znajduje się już na tej trasie.");
+            }
+
+            if (dto.Order <= 0)
+            {
+                throw new InvalidOperationException("Kolejność przystanku (Order) musi być liczbą większą od zera.");
+            }
+
+            bool orderTaken = await _context.StationRoutes
+                .AnyAsync(sr => sr.RouteId == routeId && sr.Order == dto.Order);
+            if (orderTaken)
+            {
+                throw new InvalidOperationException($"Przystanek o kolejności #{dto.Order} już istnieje na tej trasie.");
+            }
+
+            if (dto.ArrivalSchedule > dto.DepartureSchedule)
+            {
+                throw new InvalidOperationException("Czas przyjazdu nie może być późniejszy niż czas odjazdu.");
             }
 
             var entity = _mapper.Map<StationRoute>(dto);
@@ -82,8 +117,29 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> UpdateAsync(int id, StationRouteUpdateDto dto)
         {
+            if (id <= 0 || dto == null) return false;
+
             var existingStationRoute = await _context.StationRoutes.FindAsync(id);
             if (existingStationRoute == null) return false;
+
+            if (dto.Order <= 0)
+            {
+                throw new InvalidOperationException("Kolejność przystanku musi być większa od zera.");
+            }
+            if (existingStationRoute.Order != dto.Order)
+            {
+                bool orderConflict = await _context.StationRoutes
+                    .AnyAsync(sr => sr.RouteId == existingStationRoute.RouteId && sr.Order == dto.Order && sr.StationRouteId != id);
+
+                if (orderConflict)
+                {
+                    throw new InvalidOperationException($"Przystanek o kolejności #{dto.Order} już istnieje na tej trasie.");
+                }
+            }
+            if (dto.ArrivalSchedule > dto.DepartureSchedule)
+            {
+                throw new InvalidOperationException("Czas przyjazdu nie może być późniejszy niż czas odjazdu.");
+            }
 
             _mapper.Map(dto, existingStationRoute);
             _context.StationRoutes.Update(existingStationRoute);
@@ -94,6 +150,8 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> DeleteAsync(int id)
         {
+            if (id <= 0) return false;
+
             var stationRoute = await _context.StationRoutes.FindAsync(id);
             if (stationRoute == null) return false;
 

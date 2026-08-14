@@ -19,15 +19,33 @@ namespace AppReservation.Web.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var dtos = await _carService.GetAllAsync();
-            var model = _mapper.Map<IEnumerable<CarViewModel>>(dtos);
-            return View(model);
+            try
+            {
+                var dtos = await _carService.GetAllAsync();
+                var model = _mapper.Map<IEnumerable<CarViewModel>>(dtos);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy wagonów.";
+                return View(new List<CarViewModel>());
+            }
         }
 
         public async Task<IActionResult> Details(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowe id wagonu.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var dto = await _carService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (dto == null)
+            {
+                TempData["ErrorMessage"] = "Nie znaleziono wagonu.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var model = _mapper.Map<CarDetailsViewModel>(dto);
             return View(model);
@@ -48,6 +66,7 @@ namespace AppReservation.Web.Controllers
             {
                 var dto = _mapper.Map<CarCreateDto>(model);
                 await _carService.CreateAsync(dto);
+
                 TempData["SuccessMessage"] = "Wagon został pomyślnie dodany.";
                 return RedirectToAction(nameof(Index));
             }
@@ -56,12 +75,27 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas dodawania wagonu. Spróbuj ponownie.");
+                return View(model);
+            }
         }
 
         public async Task<IActionResult> Update(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowe id wagonu.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var dto = await _carService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (dto == null)
+            {
+                TempData["ErrorMessage"] = "Nie znaleziono wagonu.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var model = _mapper.Map<CarUpdateViewModel>(dto);
             return View(model);
@@ -71,7 +105,11 @@ namespace AppReservation.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(int id, CarUpdateViewModel model)
         {
-            if (id != model.CarId) return BadRequest();
+            if (id != model.CarId)
+            {
+                TempData["ErrorMessage"] = "Niezgodność identyfikatorów edytowanego wagonu.";
+                return RedirectToAction(nameof(Index));
+            }
             if (!ModelState.IsValid) return View(model);
 
             try
@@ -79,7 +117,11 @@ namespace AppReservation.Web.Controllers
                 var dto = _mapper.Map<CarUpdateDto>(model);
                 var updated = await _carService.UpdateAsync(id, dto);
 
-                if (!updated) return NotFound();
+                if (!updated)
+                {
+                    TempData["ErrorMessage"] = "Wskazany wagon nie istnieje lub został usunięty.";
+                    return RedirectToAction(nameof(Index));
+                }
 
                 TempData["SuccessMessage"] = "Dane wagonu zostały zaktualizowane.";
                 return RedirectToAction(nameof(Index));
@@ -89,25 +131,44 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas zapisywania zmian wagonu.");
+                return View(model);
+            }
         }
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy id wagonu.";
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 var deleted = await _carService.DeleteAsync(id);
-                if (!deleted) return NotFound();
+                if (!deleted)
+                {
+                    TempData["ErrorMessage"] = "Nie znaleziono wskazanego wagonu do usunięcia.";
+                    return RedirectToAction(nameof(Index));
+                }
 
                 TempData["SuccessMessage"] = "Wagon został usunięty.";
-                return RedirectToAction(nameof(Index));
             }
             catch (InvalidOperationException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
-                return RedirectToAction(nameof(Index));
             }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Nie można usunąć wagonu z powodu błędu integralności danych.";
+            }
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }

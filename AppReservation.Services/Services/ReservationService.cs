@@ -41,9 +41,13 @@ namespace AppReservation.Services.Services
 
             var reservation = await _context.Reservations
                 .Include(r => r.Seat)
+                    .ThenInclude(s => s.Car)
                 .Include(r => r.Route)
+                    .ThenInclude(t => t.Train)
                 .Include(r => r.StationRouteFrom)
+                    .ThenInclude(f => f.Station)
                 .Include(r => r.StationRouteTo)
+                    .ThenInclude(t => t.Station)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.ReservationId == id);
 
@@ -54,6 +58,56 @@ namespace AppReservation.Services.Services
 
         public async Task<ReservationDto> CreateAsync(ReservationCreateDto dto)
         {
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Dane rezerwacji nie mogą być puste.");
+            }
+            if (dto.RouteId <= 0 || dto.SeatId <= 0 || dto.StationRouteFromId <= 0 || dto.StationRouteToId <= 0)
+            {
+                throw new InvalidOperationException("Wszystkie pola formularza rezerwacji są wymagane.");
+            }
+
+            var route = await _context.Routes
+                .Include(r => r.Train)
+                .Include(r => r.StationRoutes)
+                .FirstOrDefaultAsync(r => r.RouteId == dto.RouteId);
+            if (route == null)
+            {
+                throw new InvalidOperationException("Wybrana trasa nie istnieje w systemie.");
+            }
+
+            if (dto.StationRouteFromId == dto.StationRouteToId)
+            {
+                throw new InvalidOperationException("Stacja początkowa i stacja końcowa nie mogą być takie same.");
+            }
+
+            var stationFrom = route.StationRoutes.FirstOrDefault(sr => sr.StationRouteId == dto.StationRouteFromId);
+            var stationTo = route.StationRoutes.FirstOrDefault(sr => sr.StationRouteId == dto.StationRouteToId);
+
+            if (stationFrom == null || stationTo == null)
+            {
+                throw new InvalidOperationException("Wybrane stacje nie należą do wyznaczonej trasy.");
+            }
+
+            if (stationFrom.Order >= stationTo.Order)
+            {
+                throw new InvalidOperationException("Stacja docelowa musi znajdować się za stacją początkową na trasie przejazdu.");
+            }
+
+            var seat = await _context.Seats
+                .Include(s => s.Car)
+                .FirstOrDefaultAsync(s => s.SeatId == dto.SeatId);
+
+            if (seat == null)
+            {
+                throw new InvalidOperationException("Wybrane miejsce nie istnieje.");
+            }
+
+            if (route.TrainId != seat.Car?.TrainId)
+            {
+                throw new InvalidOperationException("Wybrane miejsce nie należy do pociągu wyznaczonego dla tej trasy.");
+            }
+
             bool isSeatTaken = await _context.Reservations
                 .AnyAsync(r => r.RouteId == dto.RouteId
                             && r.SeatId == dto.SeatId
@@ -79,7 +133,10 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> UpdateStatusAsync(int id, string newState)
         {
-            if (string.IsNullOrWhiteSpace(newState)) return false;
+            if (string.IsNullOrWhiteSpace(newState))
+            {
+                throw new InvalidOperationException("Podany stan rezerwacji jest nieprawidłowy.");
+            }
 
             var reservation = await _context.Reservations.FindAsync(id);
             if (reservation == null) return false;
@@ -93,6 +150,8 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> CancelReservationAsync(int id)
         {
+            if (id <= 0) return false;
+
             var reservation = await _context.Reservations.FindAsync(id);
             if (reservation == null) return false;
 
@@ -111,6 +170,8 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> DeleteAsync(int id)
         {
+            if (id <= 0) return false;
+
             var reservation = await _context.Reservations.FindAsync(id);
             if (reservation == null) return false;
 

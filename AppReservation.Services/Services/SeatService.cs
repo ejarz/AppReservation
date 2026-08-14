@@ -26,6 +26,8 @@ namespace AppReservation.Services.Services
         {
             var seats = await _context.Seats
                 .Include(s => s.Car)
+                .OrderBy(s => s.CarId)
+                .ThenBy(s => s.SeatNum)
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -39,6 +41,7 @@ namespace AppReservation.Services.Services
             var seats = await _context.Seats
                 .Include(s => s.Car)
                 .Where(s => s.CarId == carId)
+                .OrderBy(s => s.SeatNum)
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -62,6 +65,16 @@ namespace AppReservation.Services.Services
 
         public async Task<SeatDto> CreateAsync(SeatCreateDto dto)
         {
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Dane miejsca nie mogą być puste.");
+            }
+
+            if (dto.SeatNum <= 0 || dto.SeatNum > 100)
+            {
+                throw new InvalidOperationException("Numer miejsca musi mieścić się w przedziale od 1 do 100.");
+            }
+
             bool carExists = await _context.Cars.AnyAsync(c => c.CarId == dto.CarId);
             if (!carExists)
             {
@@ -90,6 +103,13 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> UpdateAsync(int id, SeatUpdateDto dto)
         {
+            if (id <= 0 || dto == null) return false;
+
+            if (dto.SeatNum <= 0 || dto.SeatNum > 100)
+            {
+                throw new InvalidOperationException("Numer miejsca musi mieścić się w przedziale od 1 do 100.");
+            }
+
             var existingSeat = await _context.Seats.FindAsync(id);
             if (existingSeat == null) return false;
 
@@ -113,14 +133,16 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> DeleteAsync(int id)
         {
+            if (id <= 0) return false;
+
             var seat = await _context.Seats
                 .Include(s => s.Reservations)
                 .FirstOrDefaultAsync(s => s.SeatId == id);
 
             if (seat == null) return false;
 
-            // do zastanowienia się?
-            bool hasActiveReservations = seat.Reservations.Any(r => r.State != "Cancelled");
+            bool hasActiveReservations = seat.Reservations
+                .Any(r => r.State != "Anulowana");
             if (hasActiveReservations)
             {
                 throw new InvalidOperationException("Nie można usunąć miejsca, na które istnieją aktywne rezerwacje.");

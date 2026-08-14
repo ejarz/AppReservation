@@ -11,7 +11,8 @@ namespace AppReservation.Services.Mapping
     {
         public StationRouteProfile() 
         {
-            CreateMap<StationRoute, StationRouteDto>();
+            CreateMap<StationRoute, StationRouteDto>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Station != null ? src.Station.Name : string.Empty));
             CreateMap<StationRoute, StationRouteDetailsDto>();
             CreateMap<StationRouteCreateDto, StationRoute>()
                 .ForMember(dest => dest.StationRouteId, opt => opt.Ignore())

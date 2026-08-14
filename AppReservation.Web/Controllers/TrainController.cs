@@ -19,22 +19,45 @@ namespace AppReservation.Web.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var dtos = await _trainService.GetAllAsync();
-            var model = _mapper.Map<IEnumerable<TrainViewModel>>(dtos);
+            try
+            {
+                var dtos = await _trainService.GetAllAsync();
+                var model = _mapper.Map<IEnumerable<TrainViewModel>>(dtos);
 
-            return View(model);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy pociągów.";
+                return View(new List<TrainViewModel>());
+            }
         }
 
         public async Task<IActionResult> Details(string id)
         {
-            if (string.IsNullOrWhiteSpace(id)) return BadRequest();
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator pociągu.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var dto = await _trainService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            try
+            {
+                var dto = await _trainService.GetByIdAsync(id);
+                if (dto == null)
+                {
+                    TempData["ErrorMessage"] = "Nie znaleziono wskazanego pociągu.";
+                    return RedirectToAction(nameof(Index));
+                }
 
-            var model = _mapper.Map<TrainDetailsViewModel>(dto);
-
-            return View(model);
+                var model = _mapper.Map<TrainDetailsViewModel>(dto);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas pobierania szczegółów pociągu.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         public IActionResult Create()
@@ -61,25 +84,48 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił nieoczekiwany błąd podczas zapisywania pociągu.");
+                return View(model);
+            }
         }
 
         public async Task<IActionResult> Update(string id)
         {
-            if (string.IsNullOrWhiteSpace(id)) return BadRequest();
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator pociągu.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var dto = await _trainService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            try
+            {
+                var dto = await _trainService.GetByIdAsync(id);
+                if (dto == null)
+                {
+                    TempData["ErrorMessage"] = "Nie znaleziono pociągu do edycji.";
+                    return RedirectToAction(nameof(Index));
+                }
 
-            var model = _mapper.Map<TrainUpdateViewModel>(dto);
-
-            return View(model);
+                var model = _mapper.Map<TrainUpdateViewModel>(dto);
+                return View(model);
+            }
+            catch(Exception) {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas pobierania danych pociągu.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(string id, TrainUpdateViewModel model)
         {
-            if (id != model.TrainId) return BadRequest();
+            if (id != model.TrainId)
+            {
+                TempData["ErrorMessage"] = "Niezgodność identyfikatorów edytowanego pociągu.";
+                return RedirectToAction(nameof(Index));
+            }
             if (!ModelState.IsValid) return View(model);
 
             try
@@ -87,7 +133,11 @@ namespace AppReservation.Web.Controllers
                 var dto = _mapper.Map<TrainCreateDto>(model);
                 var updated = await _trainService.UpdateAsync(id, dto);
 
-                if (!updated) return NotFound();
+                if (!updated)
+                {
+                    TempData["ErrorMessage"] = "Wskazany pociąg nie istnieje lub został usunięty.";
+                    return RedirectToAction(nameof(Index));
+                }
 
                 TempData["SuccessMessage"] = "Dane pociągu zostały zaktualizowane.";
                 return RedirectToAction(nameof(Index));
@@ -97,12 +147,23 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas aktualizacji danych pociągu.");
+                return View(model);
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(string id)
         {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator pociągu.";
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 var deleted = await _trainService.DeleteAsync(id);
@@ -118,6 +179,10 @@ namespace AppReservation.Web.Controllers
             catch (InvalidOperationException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd bazy danych podczas próby usunięcia pociągu.";
             }
 
             return RedirectToAction(nameof(Index));

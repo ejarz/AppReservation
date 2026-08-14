@@ -22,29 +22,51 @@ namespace AppReservation.Web.Controllers
 
         public async Task<IActionResult> Index(int? carId)
         {
-            IEnumerable<SeatDto> dtos;
-
-            if (carId.HasValue && carId.Value > 0)
+            try
             {
-                dtos = await _seatService.GetByCarIdAsync(carId.Value);
-                ViewBag.CarId = carId.Value;
-            }
-            else
-            {
-                dtos = await _seatService.GetAllAsync();
-            }
+                IEnumerable<SeatDto> dtos;
 
-            var model = _mapper.Map<IEnumerable<SeatViewModel>>(dtos);
-            return View(model);
+                if (carId.HasValue && carId.Value > 0)
+                {
+                    dtos = await _seatService.GetByCarIdAsync(carId.Value);
+                    ViewBag.CarId = carId.Value;
+                }
+                else
+                {
+                    dtos = await _seatService.GetAllAsync();
+                }
+
+                var model = _mapper.Map<IEnumerable<SeatViewModel>>(dtos);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy miejsc.";
+                return View(Enumerable.Empty<SeatViewModel>());
+            }
         }
 
         public async Task<IActionResult> Details(int id)
         {
-            var dto = await _seatService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator miejsca.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var model = _mapper.Map<SeatDetailsViewModel>(dto);
-            return View(model);
+            try
+            {
+                var dto = await _seatService.GetByIdAsync(id);
+                if (dto == null) return NotFound();
+
+                var model = _mapper.Map<SeatDetailsViewModel>(dto);
+                return View(model);
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania szczegółów miejsca.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         public async Task<IActionResult> Create(int? carId)
@@ -99,12 +121,36 @@ namespace AppReservation.Web.Controllers
 
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił nieoczekiwany błąd podczas zapisywania miejsca.");
+
+                var cars = await _carService.GetAllAsync();
+                ViewBag.CarsList = cars.Select(c => new SelectListItem
+                {
+                    Value = c.CarId.ToString(),
+                    Text = $"Wagon nr {c.CarNum} (Pociąg: {c.TrainId})",
+                    Selected = c.CarId == model.CarId
+                }).ToList();
+
+                return View(model);
+            }
         }
 
         public async Task<IActionResult> Update(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator miejsca.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var dto = await _seatService.GetByIdAsync(id);
-            if (dto == null) return NotFound();
+            if (dto == null)
+            {
+                TempData["ErrorMessage"] = "Nie znaleziono miejsca do edycji.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var model = _mapper.Map<SeatUpdateViewModel>(dto);
             return View(model);
@@ -114,7 +160,11 @@ namespace AppReservation.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(int id, SeatUpdateViewModel model)
         {
-            if (id != model.SeatId) return BadRequest();
+            if (id != model.SeatId)
+            {
+                TempData["ErrorMessage"] = "Niezgodność identyfikatorów miejsca.";
+                return RedirectToAction(nameof(Index));
+            }
             if (!ModelState.IsValid) return View(model);
 
             try
@@ -122,7 +172,11 @@ namespace AppReservation.Web.Controllers
                 var dto = _mapper.Map<SeatUpdateDto>(model);
                 var updated = await _seatService.UpdateAsync(id, dto);
 
-                if (!updated) return NotFound();
+                if (!updated)
+                {
+                    TempData["ErrorMessage"] = "Wskazane miejsce nie istnieje lub zostało usunięte.";
+                    return RedirectToAction(nameof(Index));
+                }
 
                 TempData["SuccessMessage"] = "Dane miejsca zostały zaktualizowane.";
                 return RedirectToAction(nameof(Index));
@@ -132,12 +186,23 @@ namespace AppReservation.Web.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View(model);
             }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty, "Wystąpił błąd podczas aktualizacji miejsca.");
+                return View(model);
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Nieprawidłowy identyfikator miejsca.";
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 var deleted = await _seatService.DeleteAsync(id);
@@ -153,6 +218,10 @@ namespace AppReservation.Web.Controllers
             catch (InvalidOperationException ex)
             {
                 TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Wystąpił błąd bazy danych podczas próby usunięcia miejsca.";
             }
 
             return RedirectToAction(nameof(Index));

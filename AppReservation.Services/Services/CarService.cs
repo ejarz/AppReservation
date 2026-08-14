@@ -48,6 +48,7 @@ namespace AppReservation.Services.Services
             if (id <= 0) return null;
 
             var car = await _context.Cars
+                .Include(c =>c.Seats)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.CarId == id);
 
@@ -58,6 +59,34 @@ namespace AppReservation.Services.Services
 
         public async Task<CarDto> CreateAsync(CarCreateDto dto)
         {
+            if (dto == null)
+            {
+                throw new ArgumentNullException(nameof(dto), "Dane wagonu nie mogą być puste");
+            }
+
+            if(dto.CarNum < 0)
+            {
+                throw new InvalidOperationException("Numer wagonu nie może być liczbą ujemną");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.TrainId))
+            {
+                throw new InvalidOperationException("Identyfikator pociągu nie może być pusty");
+            }
+
+            bool trainExists = await _context.Trains.AnyAsync(t => t.TrainId == dto.TrainId);
+            if(!trainExists) 
+            {
+                throw new InvalidOperationException("Pociąg o podanym identyfikatorze nie istnieje");
+            }
+
+            bool carNumExistsInTrain = await _context.Cars
+                .AnyAsync(c => c.TrainId == dto.TrainId && c.CarNum == dto.CarNum);
+            if (carNumExistsInTrain)
+            {
+                throw new InvalidOperationException("Wagon o podanym numerze już istnieje w tym pociągu");
+            }
+
             var car = _mapper.Map<Car>(dto);
             await _context.Cars.AddAsync(car);
             await _context.SaveChangesAsync();
@@ -67,11 +96,36 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> UpdateAsync(int id, CarUpdateDto dto)
         {
+            if (id <= 0 || dto == null) return false;
+
             var car = await _context.Cars.FindAsync(id);
             
             if (car == null)
             {
                 return false;
+            }
+
+            if (dto.CarNum <= 0)
+            {
+                throw new InvalidOperationException("Numer wagonu musi być większy od zera.");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.TrainId))
+            {
+                throw new InvalidOperationException("Id pociągu nie może być pusty.");
+            }
+
+            bool trainExists = await _context.Trains.AnyAsync(t => t.TrainId == dto.TrainId);
+            if (!trainExists)
+            {
+                throw new InvalidOperationException($"Pociąg o id '{dto.TrainId}' nie istnieje w bazie danych.");
+            }
+
+            bool duplicateNumber = await _context.Cars
+                .AnyAsync(c => c.TrainId == dto.TrainId && c.CarNum == dto.CarNum && c.CarId != id);
+            if (duplicateNumber)
+            {
+                throw new InvalidOperationException("Inny wagon w pociągu posiada już numer {dto.CarNum}.");
             }
 
             _mapper.Map(dto, car);
@@ -83,11 +137,27 @@ namespace AppReservation.Services.Services
 
         public async Task<bool> DeleteAsync(int id)
         {
-            var car = await _context.Cars.FindAsync(id);
+            if (id <= 0) return false;
+
+            var car = await _context.Cars
+                .Include(c => c.Seats)
+                    .ThenInclude(s => s.Reservations)
+                .FirstOrDefaultAsync(c => c.CarId == id);
             
             if (car == null)
             {
                 return false;
+            }
+
+            bool hasActiveReservations = car.Seats.Any(s => s.Reservations.Any(r => r.State != "Cancelled"));
+            if (hasActiveReservations)
+            {
+                throw new InvalidOperationException("Nie można usunąć wagonu, ponieważ na znajdujące się w nim miejsca istnieją aktywne rezerwacje.");
+            }
+
+            if (car.Seats.Any())
+            {
+                throw new InvalidOperationException($"Nie można usunąć wagonu, ponieważ ma przypisane miejsca. Najpierw usuń miejsca przypisane do tego wagonu.");
             }
 
             _context.Cars.Remove(car);

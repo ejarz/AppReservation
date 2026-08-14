@@ -33,6 +33,7 @@
             <tr>
                 <th>Kolejność</th>
                 <th>ID Stacji</th>
+                <th>Stacja</th>
                 <th>Przyjazd</th>
                 <th>Odjazd</th>
                 <th class="text-end pe-4">Akcje</th>
@@ -52,6 +53,7 @@
                     <tr>
                         <td><span class="badge bg-secondary">#@item.Order</span></td>
                         <td>@item.StationId</td>
+                        <td>@item.Name</td>
                         <td>@item.ArrivalSchedule.ToString("HH:mm (dd.MM)")</td>
                         <td>@item.DepartureSchedule.ToString("HH:mm (dd.MM)")</td>
                         <td class="text-end">
