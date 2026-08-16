@@ -25,7 +25,8 @@
             @foreach (var seat in Model.Seats)
             {
                 <li class="list-group-item d-flex justify-content-between align-items-center">
-                    Miejsce ID: @seat.SeatId
+                    <span>Miejsce ID: @seat.SeatId</span>
+                    <span>Miejsce Nr: @seat.SeatNum</span>
                 </li>
             }
         </ul>

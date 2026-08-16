@@ -48,7 +48,7 @@ namespace AppReservation.Web.ViewModels
         public string State { get; set; } = string.Empty;
 
         public RouteViewModel? Route { get; set; }
-        public CarViewModel? CarId { get; set; }
+       // public CarViewModel? CarId { get; set; }
         public SeatViewModel? Seat { get; set; }
         public StationRouteViewModel? StationRouteFrom { get; set; }
         public StationRouteViewModel? StationRouteTo { get; set; }

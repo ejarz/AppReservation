@@ -10,7 +10,7 @@ using AppReservation.Model;
 
 namespace AppReservation.DAL
 {
-    public class MyDbContext : DbContext
+    public class MyDbContext : IdentityDbContext<IdentityUser>
     {
         //...
         public DbSet<Car> Cars { get; set; }

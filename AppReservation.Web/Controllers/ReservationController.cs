@@ -226,6 +226,7 @@ namespace AppReservation.Web.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        //Do list wybieranych
         [HttpGet]
         public async Task<IActionResult> GetRouteData(int routeId)
         {
@@ -266,6 +267,7 @@ namespace AppReservation.Web.Controllers
             }
         }
 
+        //Do list wybieranych
         [HttpGet]
         [Route("Reservation/GetAvailableSeats")]
         public async Task<IActionResult> GetAvailableSeates(int carId, int routeId)

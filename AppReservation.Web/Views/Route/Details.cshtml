@@ -24,7 +24,8 @@
             @foreach (var sr in Model.StationRoutes)
             {
                 <li class="list-group-item d-flex justify-content-between align-items-center">
-                    Przystanek ID: @sr.StationRouteId
+                    <span>Przystanek ID: @sr.StationRouteId</span>
+                    <span>@sr.Name</span>
                 </li>
             }
         </ul>

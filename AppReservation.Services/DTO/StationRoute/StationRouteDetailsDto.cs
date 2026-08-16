@@ -8,10 +8,12 @@ namespace AppReservation.Services.DTO.StationRoute
     public class StationRouteDetailsDto
     {
         public int StationRouteId { get; set; }
+        public int RouteId { get; set; }
+        public int StationId { get; set; }
         public int Order { get; set; }
+        public string Name { get; set; } = string.Empty;
         public DateTime ArrivalSchedule { get; set; }
         public DateTime DepartureSchedule { get; set; }
-        //Może lepiej nie dto?
         public StationDto? Station { get; set; }
     }
 }
