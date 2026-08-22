@@ -24,6 +24,7 @@ namespace AppReservation.Services.Services
         public async Task<IEnumerable<CarDto>> GetAllAsync()
         {
             var cars = await _context.Cars
+                .Include(c => c.Train)
                 .AsNoTracking()
                 .ToListAsync();
             

@@ -14,7 +14,7 @@
 
             <div class="form-group mb-3">
                 <label asp-for="CarId" class="form-label">Wybierz Wagon</label>
-                <select asp-for="CarId" asp-items="ViewBag.CarsList" class="form-select">
+                <select asp-for="CarId" asp-items="(IEnumerable<SelectListItem>)ViewBag.CarsList" class="form-select">
                     <option value="">Wybierz wagon</option>
                 </select>
                 <span asp-validation-for="CarId" class="text-danger"></span>

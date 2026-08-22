@@ -66,7 +66,7 @@ namespace AppReservation.Web.Controllers
             ViewBag.RoutesList = routes.Select(r => new SelectListItem
             {
                 Value = r.RouteId.ToString(),
-                Text = $"Trasa #{r.RouteId} (Pociąg: {r.Train?.TrainFormationNum ?? r.TrainId.ToString()}, Odjazd: {r.Date:dd.MM.yyyy HH:mm})"
+                Text = $"Trasa #{r.RouteId} (Pociąg: {r.TrainId}, Odjazd: {r.Date:dd.MM.yyyy HH:mm})"
             }).ToList();
 
             return View(new ReservationCreateViewModel());
@@ -267,10 +267,9 @@ namespace AppReservation.Web.Controllers
             }
         }
 
-        //Do list wybieranych
         [HttpGet]
         [Route("Reservation/GetAvailableSeats")]
-        public async Task<IActionResult> GetAvailableSeates(int carId, int routeId)
+        public async Task<IActionResult> GetAvailableSeats(int carId, int routeId, int? fromStationRouteId, int? toStationRouteId)
         {
             try
             {
@@ -279,19 +278,51 @@ namespace AppReservation.Web.Controllers
                     return Json(new List<object>());
                 }
 
-                //id dla zajętych
-                var takenSeatIds = await _context.Reservations
-                    .Where(r => r.RouteId == routeId && r.State != "Anulowana")
-                    .Select(r => r.SeatId)
-                    .ToListAsync();
-
-                //pobranie miejsc z wagonu
                 var seatsInCar = await _context.Seats
                     .Where(s => s.CarId == carId)
                     .OrderBy(s => s.SeatNum)
                     .ToListAsync();
 
-                //wybranie tylko wolnych
+                //Wszystkie miejsca, chyba że wybrane stacje początkowa i końcowa
+                if (!fromStationRouteId.HasValue || !toStationRouteId.HasValue || fromStationRouteId <= 0 || toStationRouteId <= 0)
+                {
+                    var allSeats = seatsInCar.Select(s => new
+                    {
+                        id = s.SeatId,
+                        name = $"Miejsce #{s.SeatNum} (ID: #{s.SeatId})"
+                    }).ToList();
+
+                    return Json(allSeats);
+                }
+
+                var stationOrders = await _context.StationRoutes
+                    .Where(sr => sr.RouteId == routeId)
+                    .ToDictionaryAsync(sr => sr.StationRouteId, sr => sr.Order);
+
+                if (!stationOrders.TryGetValue(fromStationRouteId.Value, out int newFromOrder) ||
+                    !stationOrders.TryGetValue(toStationRouteId.Value, out int newToOrder) ||
+                    newFromOrder >= newToOrder)
+                {
+                    return Json(new List<object>());
+                }
+
+                var activeReservations = await _context.Reservations
+                    .Where(r => r.RouteId == routeId && r.State != "Anulowana")
+                    .ToListAsync();
+
+                var takenSeatIds = activeReservations
+                    .Where(r =>
+                    {
+                        if (stationOrders.TryGetValue(r.StationRouteFromId, out int resFromOrder) &&
+                            stationOrders.TryGetValue(r.StationRouteToId, out int resToOrder))
+                        {
+                            return (newFromOrder < resToOrder) && (resFromOrder < newToOrder);
+                        }
+                        return false;
+                    })
+                    .Select(r => r.SeatId)
+                    .ToHashSet();
+
                 var availableSeats = seatsInCar
                     .Where(s => !takenSeatIds.Contains(s.SeatId))
                     .Select(s => new
@@ -319,7 +350,7 @@ namespace AppReservation.Web.Controllers
             ViewBag.RoutesList = routes.Select(r => new SelectListItem
             {
                 Value = r.RouteId.ToString(),
-                Text = $"Trasa #{r.RouteId} (Pociąg: {r.Train?.TrainFormationNum ?? r.TrainId.ToString()}, {r.Date:dd.MM.yyyy HH:mm})"
+                Text = $"Trasa #{r.RouteId} (Pociąg: {r.TrainId}, Odjazd: {r.Date:dd.MM.yyyy HH:mm})"
             }).ToList();
         }
     }

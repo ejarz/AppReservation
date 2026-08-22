@@ -108,10 +108,22 @@ namespace AppReservation.Services.Services
                 throw new InvalidOperationException("Wybrane miejsce nie należy do pociągu wyznaczonego dla tej trasy.");
             }
 
-            bool isSeatTaken = await _context.Reservations
-                .AnyAsync(r => r.RouteId == dto.RouteId
+            var existingReservations = await _context.Reservations
+                .Include(r => r.StationRouteFrom)
+                .Include(r => r.StationRouteTo)
+                .Where(r => r.RouteId == dto.RouteId
                             && r.SeatId == dto.SeatId
-                            && r.State != "Anulowana");
+                            && r.State != "Anulowana")
+                .ToListAsync();
+
+            int newFromOrder = stationFrom.Order;
+            int newToOrder = stationTo.Order;
+
+            bool isSeatTaken = existingReservations.Any(r =>
+                r.StationRouteFrom != null &&
+                r.StationRouteTo != null &&
+                newFromOrder < r.StationRouteTo.Order &&
+                r.StationRouteFrom.Order < newToOrder);
 
             if (isSeatTaken)
             {

@@ -82,14 +82,48 @@
                 selectElement.disabled = true;
             }
 
-            // 1. Zmiana trasy
+            async function loadSeats() {
+                const routeId = routeSelect.value;
+                const carId = carSelect.value;
+                const fromId = stationFromSelect.value;
+                const toId = stationToSelect.value;
+
+                resetSelect(seatSelect, 'Wybierz wolne miejsce');
+
+                if (!carId || !routeId) return;
+
+                try {
+                    const url = `/Reservation/GetAvailableSeats?carId=${carId}&routeId=${routeId}&fromStationRouteId=${fromId}&toStationRouteId=${toId}`;
+                    const response = await fetch(url);
+
+                    if (!response.ok) return;
+
+                    const seats = await response.json();
+
+                    if (!seats || seats.length === 0) {
+                        seatSelect.innerHTML = `<option value="">Brak wolnych miejsc w tym wagonie dla wybranego odcinka</option>`;
+                        seatSelect.disabled = true;
+                        return;
+                    }
+
+                    seats.forEach(s => {
+                        seatSelect.add(new Option(s.name, s.id));
+                    });
+
+                    seatSelect.disabled = false;
+                } catch (e) {
+                    console.error('Błąd pobierania miejsc:', e);
+                }
+            }
+
+            //Zmiana trasy
             routeSelect.addEventListener('change', async () => {
                 const routeId = routeSelect.value;
 
-                resetSelect(stationFromSelect, '-- Wybierz stację początkową --');
-                resetSelect(stationToSelect, '-- Wybierz stację docelową --');
-                resetSelect(carSelect, '-- Wybierz wagon --');
-                resetSelect(seatSelect, '-- Najpierw wybierz wagon --');
+                resetSelect(stationFromSelect, 'Wybierz stację początkową');
+                resetSelect(stationToSelect, ' Wybierz stację docelową');
+                resetSelect(carSelect, ' Wybierz wagon');
+                resetSelect(seatSelect, 'Najpierw wybierz wagon');
 
                 if (!routeId) return;
 
@@ -123,50 +157,15 @@
                         carSelect.innerHTML = `<option value="">Brak wagonów w tym składzie</option>`;
                     }
 
-                } catch (err) {
-                    console.error('Błąd pobierania trasy:', err);
+                } catch (e) {
+                    console.error('Błąd pobierania trasy:', e);
                 }
             });
 
-            // 2. Zmiana wagonu
-            carSelect.addEventListener('change', async () => {
-                const carId = carSelect.value;
-                const routeId = routeSelect.value;
-
-                resetSelect(seatSelect, '-- Wybierz wolne miejsce --');
-
-                if (!carId || !routeId) return;
-
-                try {
-                    console.log(`Pobieranie miejsc dla: CarId=${carId}, RouteId=${routeId}`);
-                    const response = await fetch(`/Reservation/GetAvailableSeats?carId=${carId}&routeId=${routeId}`);
-
-                    if (!response.ok) {
-                        console.error('Błąd HTTP miejsc:', response.status);
-                        return;
-                    }
-
-                    const seats = await response.json();
-                    console.log('Pobrane miejsca z serwera:', seats);
-
-                    if (!seats || seats.length === 0) {
-                        seatSelect.innerHTML = `<option value="">Brak wolnych miejsc w tym wagonie</option>`;
-                        seatSelect.disabled = true;
-                        return;
-                    }
-
-                    // Wypełnienie listy miejsc
-                    seats.forEach(s => {
-                        seatSelect.add(new Option(s.name, s.id));
-                    });
-
-                    // Odblokowanie pola wyboru
-                    seatSelect.disabled = false;
-
-                } catch (err) {
-                    console.error('Błąd połączenia z serwerem:', err);
-                }
-            });
+            // Zmiana wagonu, stacji początkowej, stacji końcowej
+            carSelect.addEventListener('change', loadSeats);
+            stationFromSelect.addEventListener('change', loadSeats);
+            stationToSelect.addEventListener('change', loadSeats);
         });
     </script>
 }

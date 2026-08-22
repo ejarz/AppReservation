@@ -1,4 +1,5 @@
-﻿using AppReservation.Services.DTO.Seat;
+﻿using AppReservation.Services.DTO.Car;
+using AppReservation.Services.DTO.Seat;
 using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using AutoMapper;
@@ -71,7 +72,7 @@ namespace AppReservation.Web.Controllers
 
         public async Task<IActionResult> Create(int? carId)
         {
-            var cars = await _carService.GetAllAsync();
+            var cars = await _carService.GetAllAsync() ?? Enumerable.Empty<CarDto>();
             ViewBag.CarsList = cars.Select(c => new SelectListItem
             {
                 Value = c.CarId.ToString(),

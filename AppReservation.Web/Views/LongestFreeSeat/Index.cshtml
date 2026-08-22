@@ -1,0 +1,88 @@
+﻿@model AppReservation.Web.ViewModels.LongestFreeSeatViewModel
+
+@{
+    ViewData["Title"] = "Najdłużej wolne miejsca";
+}
+
+<h2>Najdłużej wolne miejsca</h2>
+
+<div class="card shadow-sm p-3 my-3 bg-light rounded border-0">
+    <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label font-weight-bold">Wybierz kurs trasy:</label>
+            <select name="routeId" class="form-select" asp-items="Model.AvailableRoutes" asp-for="SelectedRouteId" onchange="this.form.submit()">
+                <option value="">Wybierz kurs</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label font-weight-bold">Od stacji:</label>
+            <select name="fromStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="FromStationName" disabled="@(!Model.SelectedRouteId.HasValue)">
+                <option value="">Stacja początkowa</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label font-weight-bold">Do stacji:</label>
+            <select name="toStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="ToStationName" disabled="@(!Model.SelectedRouteId.HasValue)">
+                <option value="">Stacja końcowa</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100" disabled="@(!Model.SelectedRouteId.HasValue)">Szukaj</button>
+        </div>
+    </form>
+</div>
+
+<div class="table-responsive shadow-sm rounded">
+    <table class="table table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>Wagon nr</th>
+                <th>Miejsce nr</th>
+                <th>Wolne od stacji</th>
+                <th>Wolne do stacji</th>
+                <th>Długość odcinka</th>
+                <th class="text-end pe-4">Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Results == null)
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">Wybierz kurs trasy, aby wyświetlić dostępne miejsca.</td>
+                </tr>
+            }
+            else if (!Model.Results.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">Brak wolnych miejsc w wybranym przedziale stacji.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model.Results)
+                {
+                    <tr>
+                        <td><strong>@item.CarNum</strong></td>
+                        <td>@item.SeatNum</td>
+                        <td><span class="badge bg-success">@item.FromStationName</span></td>
+                        <td><span class="badge bg-danger">@item.ToStationName</span></td>
+                        <td><span class="badge bg-info text-dark">@item.FreeStationCount</span></td>
+                        <td class="text-end pe-3">
+                            <a asp-controller="Reservation"
+                               asp-action="Create"
+                               asp-route-routeId="@Model.SelectedRouteId"
+                               asp-route-seatNum="@item.SeatNum"
+                               asp-route-carNum="@item.CarNum"
+                               class="btn btn-sm btn-primary">
+                                Rezerwuj
+                            </a>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

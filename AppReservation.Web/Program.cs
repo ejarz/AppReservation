@@ -61,6 +61,7 @@ builder.Services.AddScoped<ISeatService, SeatService>();
 builder.Services.AddScoped<IRouteService, RouteService>();
 builder.Services.AddScoped<IStationRouteService, StationRouteService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
+builder.Services.AddScoped<ILongestFreeSeatService, LongestFreeSeatService>();
 
 builder.Services.AddOpenApi();
 
