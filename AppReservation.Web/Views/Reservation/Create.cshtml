@@ -49,11 +49,11 @@
 
             <!-- Wolne miejsce -->
             <div class="form-group mb-4">
-                <label asp-for="SeatId" class="form-label fw-bold">Wybierz miejsce</label>
-                <select asp-for="SeatId" id="seatSelect" class="form-select" disabled>
+                <label asp-for="SeatNum" class="form-label fw-bold">Wybierz miejsce</label>
+                <select asp-for="SeatNum" id="seatSelect" class="form-select" disabled>
                     <option value="">Najpierw wybierz wagon</option>
                 </select>
-                <span asp-validation-for="SeatId" class="text-danger"></span>
+                <span asp-validation-for="SeatNum" class="text-danger"></span>
             </div>
 
             <button type="submit" class="btn btn-success">

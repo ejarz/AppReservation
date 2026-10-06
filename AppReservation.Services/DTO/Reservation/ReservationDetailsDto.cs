@@ -11,6 +11,9 @@ namespace AppReservation.Services.DTO.Reservation
     {
         public int ReservationId { get; set; }
         public string State { get; set; } = string.Empty;
+        public int CarNum { get; set; }
+        public int SeatId { get; set; }
+        public int SeatNum { get; set; }
 
         //Może lepiej dać Id?
         public RouteDto? Route { get; set; }

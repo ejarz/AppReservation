@@ -23,7 +23,7 @@
 }
 
 <p class="my-3">
-    <a asp-action="Create" asp-route-routeId="@routeId" class="btn btn-primary">Dodaj przystanek</a>
+    <a asp-action="Create" asp-route-routeId="@routeId" class="btn btn-primary">Dodaj stację</a>
     <a asp-controller="Route" asp-action="Index" class="btn btn-outline-secondary ms-2">Powrót do listy tras</a>
 </p>
 
@@ -65,7 +65,7 @@
                                     data-bs-toggle="modal"
                                     data-bs-target="#globalDeleteModal"
                                     data-delete-url="@Url.Action("Delete", new { id = item.StationRouteId })"
-                                    data-item-name="przystanek #@item.Order (Stacja ID: @item.StationId)"
+                                    data-item-name="stacja #@item.Order (Stacja ID: @item.StationId)"
                                     data-subtext="Usunięcie tego punktu zmieni trasę przejazdu.">
                                 Usuń
                             </button>

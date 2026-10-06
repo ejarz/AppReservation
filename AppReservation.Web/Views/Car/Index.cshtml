@@ -25,6 +25,55 @@
     <a asp-action="Create" class="btn btn-primary">Dodaj nowy wagon</a>
 </p>
 
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 border-bottom">
+        <h5 class="card-title mb-0 fw-bold text-secondary">
+            Filtruj wagony
+        </h5>
+    </div>
+    <div class="card-body">
+        <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-bold small text-secondary">Numer wagonu:</label>
+                <input type="number"
+                       name="carNum"
+                       min="1"
+                       step="1"
+                       class="form-control @(ViewData.ModelState["carNum"]?.Errors.Count > 0 ? "is-invalid" : "")"
+                       placeholder="Wpisz numer wagonu"
+                       value="@ViewBag.SelectedCarNum" />
+                @if (ViewData.ModelState["carNum"]?.Errors.Count > 0)
+                {
+                    <div class="invalid-feedback">
+                        @ViewData.ModelState["carNum"]!.Errors.First().ErrorMessage
+                    </div>
+                }
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-bold small text-secondary">Pociąg:</label>
+                <select name="trainId" class="form-select" asp-items="@(ViewBag.Trains as List<SelectListItem>)">
+                    <option value="">Wszystkie pociągi</option>
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    Filtruj
+                </button>
+                @if (ViewBag.SelectedCarNum != null || !string.IsNullOrEmpty(ViewBag.SelectedTrainId as string))
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        Wyczyść
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="table-responsive shadow-sm rounded">
     <table class="table table-striped table-hover align-middle mb-0">
         <thead class="table-dark">

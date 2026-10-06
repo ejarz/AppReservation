@@ -25,12 +25,21 @@ namespace AppReservation.Web.Controllers
         {
             try
             {
+                var cars = await _carService.GetAllAsync() ?? Enumerable.Empty<CarDto>();
+                ViewBag.CarsList = cars.Select(c => new SelectListItem
+                {
+                    Value = c.CarId.ToString(),
+                    Text = $"Wagon ID: {c.CarId} (Nr {c.CarNum}, Pociąg: {c.TrainId})",
+                    Selected = carId.HasValue && c.CarId == carId.Value
+                }).ToList();
+
+                ViewBag.CarId = carId;
+
                 IEnumerable<SeatDto> dtos;
 
                 if (carId.HasValue && carId.Value > 0)
                 {
                     dtos = await _seatService.GetByCarIdAsync(carId.Value);
-                    ViewBag.CarId = carId.Value;
                 }
                 else
                 {
@@ -38,11 +47,14 @@ namespace AppReservation.Web.Controllers
                 }
 
                 var model = _mapper.Map<IEnumerable<SeatViewModel>>(dtos);
+                
                 return View(model);
             }
             catch (Exception)
             {
                 TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy miejsc.";
+                ViewBag.CarsList = new List<SelectListItem>();
+
                 return View(Enumerable.Empty<SeatViewModel>());
             }
         }

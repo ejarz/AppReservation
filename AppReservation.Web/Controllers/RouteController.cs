@@ -3,31 +3,59 @@ using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AppReservation.Web.Controllers
 {
     public class RouteController : Controller
     {
         private readonly IRouteService _routeService;
+        private readonly ITrainService _trainService;
         private readonly IMapper _mapper;
 
-        public RouteController(IRouteService routeService, IMapper mapper)
+        public RouteController(IRouteService routeService, ITrainService trainService, IMapper mapper)
         {
             _routeService = routeService;
+            _trainService = trainService;
             _mapper = mapper;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? trainId, DateTime? departureDate)
         {
             try
             {
+                var trains = await _trainService.GetAllAsync();
+                ViewBag.Trains = trains.Select(t => new SelectListItem
+                {
+                    Value = t.TrainId,
+                    Text = t.TrainId,
+                    Selected = t.TrainId == trainId
+                }).ToList();
+
+                ViewBag.SelectedTrainId = trainId;
+                ViewBag.SelectedDepartureDate = departureDate?.ToString("yyyy-MM-dd");
+
                 var dtos = await _routeService.GetAllAsync();
-                var model = _mapper.Map<IEnumerable<RouteViewModel>>(dtos);
+                var routesQuery = dtos.AsEnumerable();
+
+                if (!string.IsNullOrWhiteSpace(trainId))
+                {
+                    routesQuery = routesQuery.Where(r => string.Equals(r.TrainId, trainId, StringComparison.OrdinalIgnoreCase));
+                }
+
+                if (departureDate.HasValue)
+                {
+                    routesQuery = routesQuery.Where(r => r.Date.Date == departureDate.Value.Date);
+                }
+
+                var model = _mapper.Map<IEnumerable<RouteViewModel>>(routesQuery);
                 return View(model);
             }
             catch (Exception)
             {
                 TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy tras.";
+                ViewBag.Trains = new List<SelectListItem>();
+
                 return View(new List<RouteViewModel>());
             }
         }

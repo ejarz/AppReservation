@@ -11,5 +11,8 @@ namespace AppReservation.Web.ViewModels
         public List<SelectListItem> AvailableRoutes { get; set; } = new();
         public List<SelectListItem> AvailableStations { get; set; } = new();
         public List<LongestFreeSeatDto>? Results { get; set; }
+        //Import:
+        public IFormFile? CsvFile { get; set; } //plik przesłany przez użytkownika; Microsoft.AspNetCore.Http
+        public bool HasImportedData => AvailableStations.Any();
     }
 }

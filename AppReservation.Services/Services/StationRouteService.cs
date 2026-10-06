@@ -94,7 +94,7 @@ namespace AppReservation.Services.Services
                 .AnyAsync(sr => sr.RouteId == routeId && sr.Order == dto.Order);
             if (orderTaken)
             {
-                throw new InvalidOperationException($"Przystanek o kolejności #{dto.Order} już istnieje na tej trasie.");
+                throw new InvalidOperationException($"stacja o kolejności #{dto.Order} już istnieje na tej trasie.");
             }
 
             if (dto.ArrivalSchedule > dto.DepartureSchedule)
@@ -133,7 +133,7 @@ namespace AppReservation.Services.Services
 
                 if (orderConflict)
                 {
-                    throw new InvalidOperationException($"Przystanek o kolejności #{dto.Order} już istnieje na tej trasie.");
+                    throw new InvalidOperationException($"stacja o kolejności #{dto.Order} już istnieje na tej trasie.");
                 }
             }
             if (dto.ArrivalSchedule > dto.DepartureSchedule)

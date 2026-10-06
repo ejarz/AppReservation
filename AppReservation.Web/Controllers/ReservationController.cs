@@ -22,17 +22,55 @@ namespace AppReservation.Web.Controllers
             _mapper = mapper;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int? routeId, int? carNum)
         {
             try
             {
+                if (carNum.HasValue && carNum.Value <= 0)
+                {
+                    ModelState.AddModelError("carNum", "Numer wagonu musi być liczbą większą od zera.");
+                }
+
+                if (routeId.HasValue && routeId.Value <= 0)
+                {
+                    ModelState.AddModelError("routeId", "Identyfikator trasy musi być większy od zera.");
+                }
+
+                var routes = await _context.Routes
+                    .Include(r => r.Train)
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                ViewBag.RoutesList = routes.Select(r => new SelectListItem
+                {
+                    Value = r.RouteId.ToString(),
+                    Text = $"Trasa #{r.RouteId} (Pociąg: {r.TrainId})",
+                    Selected = routeId.HasValue && r.RouteId == routeId.Value
+                }).ToList();
+
+                ViewBag.SelectedRouteId = routeId;
+                ViewBag.SelectedCarNum = carNum;
+
                 var dtos = await _reservationService.GetAllAsync();
-                var model = _mapper.Map<IEnumerable<ReservationViewModel>>(dtos);
+                var reservationsQuery = dtos.AsEnumerable();
+
+                if (routeId.HasValue && routeId.Value > 0)
+                {
+                    reservationsQuery = reservationsQuery.Where(r => r.RouteId == routeId.Value);
+                }
+
+                if (carNum.HasValue && carNum.Value > 0)
+                {
+                    reservationsQuery = reservationsQuery.Where(r => r.CarNum == carNum.Value);
+                }
+
+                var model = _mapper.Map<IEnumerable<ReservationViewModel>>(reservationsQuery);
                 return View(model);
             }
             catch (Exception)
             {
                 TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy rezerwacji.";
+                ViewBag.RoutesList = new List<SelectListItem>();
                 return View(Enumerable.Empty<ReservationViewModel>());
             }
         }

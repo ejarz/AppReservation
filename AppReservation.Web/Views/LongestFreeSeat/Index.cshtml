@@ -4,85 +4,156 @@
     ViewData["Title"] = "Najdłużej wolne miejsca";
 }
 
-<h2>Najdłużej wolne miejsca</h2>
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0 fw-bold">Najdłużej wolne miejsca</h2>
+    </div>
 
-<div class="card shadow-sm p-3 my-3 bg-light rounded border-0">
-    <form method="get" asp-action="Index" class="row g-3 align-items-end">
-        <div class="col-md-4">
-            <label class="form-label font-weight-bold">Wybierz kurs trasy:</label>
-            <select name="routeId" class="form-select" asp-items="Model.AvailableRoutes" asp-for="SelectedRouteId" onchange="this.form.submit()">
-                <option value="">Wybierz kurs</option>
-            </select>
-        </div>
-
-        <div class="col-md-3">
-            <label class="form-label font-weight-bold">Od stacji:</label>
-            <select name="fromStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="FromStationName" disabled="@(!Model.SelectedRouteId.HasValue)">
-                <option value="">Stacja początkowa</option>
-            </select>
-        </div>
-
-        <div class="col-md-3">
-            <label class="form-label font-weight-bold">Do stacji:</label>
-            <select name="toStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="ToStationName" disabled="@(!Model.SelectedRouteId.HasValue)">
-                <option value="">Stacja końcowa</option>
-            </select>
-        </div>
-
-        <div class="col-md-2">
-            <button type="submit" class="btn btn-primary w-100" disabled="@(!Model.SelectedRouteId.HasValue)">Szukaj</button>
-        </div>
-    </form>
-</div>
-
-<div class="table-responsive shadow-sm rounded">
-    <table class="table table-striped table-hover align-middle mb-0">
-        <thead class="table-dark">
-            <tr>
-                <th>Wagon nr</th>
-                <th>Miejsce nr</th>
-                <th>Wolne od stacji</th>
-                <th>Wolne do stacji</th>
-                <th>Długość odcinka</th>
-                <th class="text-end pe-4">Akcje</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Results == null)
+    @*Z bazy danych *@
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 fw-bold text-secondary">
+                Wyszukiwanie z bazy danych
+            </h5>
+            @if (Model.SelectedRouteId.HasValue)
             {
-                <tr>
-                    <td colspan="6" class="text-center text-muted py-4">Wybierz kurs trasy, aby wyświetlić dostępne miejsca.</td>
-                </tr>
+                <a asp-action="ExportCsv"
+                   asp-route-routeId="@Model.SelectedRouteId.Value"
+                   class="btn btn-sm btn-outline-secondary">
+                   Pobierz dane do pliku CSV
+                </a>
             }
-            else if (!Model.Results.Any())
+        </div>
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-secondary">Wybierz kurs trasy:</label>
+                    <select name="routeId" class="form-select" asp-items="Model.AvailableRoutes" asp-for="SelectedRouteId" onchange="this.form.submit()">
+                        <option value="">Wybierz kurs</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-secondary">Od stacji:</label>
+                    <select name="fromStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="FromStationName" disabled="@(!Model.SelectedRouteId.HasValue)">
+                        <option value="">Stacja początkowa</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-secondary">Do stacji:</label>
+                    <select name="toStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="ToStationName" disabled="@(!Model.SelectedRouteId.HasValue)">
+                        <option value="">Stacja końcowa</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100" disabled="@(!Model.SelectedRouteId.HasValue)">
+                        Szukaj
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* Import z pliku CSV *@
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 fw-bold text-secondary">
+                Wyszukiwanie z zaimportowanego pliku CSV
+            </h5>
+            @if (Model.HasImportedData)
             {
-                <tr>
-                    <td colspan="6" class="text-center text-muted py-4">Brak wolnych miejsc w wybranym przedziale stacji.</td>
-                </tr>
+                <form asp-action="ResetCsv" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        Wyczyść wczytany plik
+                    </button>
+                </form>
             }
-            else
-            {
-                @foreach (var item in Model.Results)
+        </div>
+        <div class="card-body">
+            <form asp-action="ImportCsv" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-secondary">
+                        @(Model.HasImportedData ? "Zmień plik CSV:" : "Wybierz plik CSV:")
+                    </label>
+                    <input type="file" asp-for="CsvFile" class="form-control" accept=".csv" />
+                </div>
+
+                @if (Model.HasImportedData)
                 {
-                    <tr>
-                        <td><strong>@item.CarNum</strong></td>
-                        <td>@item.SeatNum</td>
-                        <td><span class="badge bg-success">@item.FromStationName</span></td>
-                        <td><span class="badge bg-danger">@item.ToStationName</span></td>
-                        <td><span class="badge bg-info text-dark">@item.FreeStationCount</span></td>
-                        <td class="text-end pe-3">
-                            <a asp-controller="Reservation"
-                               asp-action="Create"
-                               asp-route-routeId="@Model.SelectedRouteId"
-                               asp-route-seatNum="@item.SeatNum"
-                               asp-route-carNum="@item.CarNum"
-                               class="btn btn-sm btn-primary">
-                                Rezerwuj
-                            </a>
-                        </td>
-                    </tr>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-secondary">Stacja od:</label>
+                        <select asp-for="FromStationName" asp-items="Model.AvailableStations" class="form-select">
+                            <option value="">Cała trasa (od początku)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-secondary">Stacja do:</label>
+                        <select asp-for="ToStationName" asp-items="Model.AvailableStations" class="form-select">
+                            <option value="">Cała trasa (do końca)</option>
+                        </select>
+                    </div>
                 }
-            }
-        </tbody>
-    </table>
+
+                <div class="@(Model.HasImportedData ? "col-md-2" : "col-md-2")">
+                    <button type="submit" class="btn btn-secondary w-100">
+                        @(Model.HasImportedData ? "Filtruj" : "Wczytaj CSV")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* Tab wyników *@
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="card-title mb-0 fw-bold">Wyniki wyszukiwania</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Wagon nr</th>
+                        <th>Miejsce nr</th>
+                        <th>Wolne od stacji</th>
+                        <th>Wolne do stacji</th>
+                        <th>Długość odcinka</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Results == null)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-5">
+                                Wybierz kurs z bazy danych lub wczytaj plik CSV.
+                            </td>
+                        </tr>
+                    }
+                    else if (!Model.Results.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-5">
+                                Brak wolnych miejsc w wybranym przedziale stacji.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Results)
+                        {
+                            <tr>
+                                <td class="ps-4"><strong>Wagon @item.CarNum</strong></td>
+                                <td>@item.SeatNum</td>
+                                <td>@item.FromStationName</td>
+                                <td>@item.ToStationName</td>
+                                <td>@item.FreeStationCount</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>

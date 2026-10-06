@@ -203,7 +203,7 @@ namespace AppReservation.Web.Controllers
 
                 if (!updated)
                 {
-                    TempData["ErrorMessage"] = "Wskazany przystanek nie istnieje lub został usunięty.";
+                    TempData["ErrorMessage"] = "Wskazana stacja nie istnieje lub został usunięty.";
                     return RedirectToAction(nameof(Index), new { routeId = model.RouteId });
                 }
 

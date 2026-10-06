@@ -3,31 +3,66 @@ using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AppReservation.Web.Controllers
 {
     public class CarController : Controller
     {
         private readonly ICarService _carService;
+        private readonly ITrainService _trainService;
         private readonly IMapper _mapper;
 
-        public CarController(ICarService carService, IMapper mapper)
+        public CarController(ICarService carService, ITrainService trainService, IMapper mapper)
         {
             _carService = carService;
+            _trainService = trainService;
             _mapper = mapper;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int? carNum, string? trainId)
         {
             try
             {
+                if (carNum.HasValue && carNum.Value <= 0)
+                {
+                    ModelState.AddModelError("carNum", "Numer wagonu musi być liczbą większą od zera.");
+                }
+
+                // Pobranie pociągów do listy w filtrowaniu
+                var trains = await _trainService.GetAllAsync();
+                ViewBag.Trains = trains.Select(t => new SelectListItem
+                {
+                    Value = t.TrainId,
+                    Text = t.TrainId,
+                    Selected = t.TrainId == trainId
+                }).ToList();
+
+                // Obecna wartość z filtrów -> widok
+                ViewBag.SelectedCarNum = carNum;
+                ViewBag.SelectedTrainId = trainId;
+
                 var dtos = await _carService.GetAllAsync();
-                var model = _mapper.Map<IEnumerable<CarViewModel>>(dtos);
+                var carsQuery = dtos.AsEnumerable();
+
+                //tylko gdy carNum przeszedł walidację
+                if (carNum.HasValue && carNum.Value > 0)
+                {
+                    carsQuery = carsQuery.Where(c => c.CarNum == carNum.Value);
+                }
+
+                if (!string.IsNullOrWhiteSpace(trainId))
+                {
+                    carsQuery = carsQuery.Where(c => string.Equals(c.TrainId, trainId, StringComparison.OrdinalIgnoreCase));
+                }
+
+                var model = _mapper.Map<IEnumerable<CarViewModel>>(carsQuery);
                 return View(model);
             }
             catch (Exception)
             {
                 TempData["ErrorMessage"] = "Wystąpił błąd podczas ładowania listy wagonów.";
+                ViewBag.Trains = new List<SelectListItem>();
                 return View(new List<CarViewModel>());
             }
         }
