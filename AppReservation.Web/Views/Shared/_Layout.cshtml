@@ -37,30 +37,33 @@
                             </a>
                         </li>
                         
-                        <!-- Wagony -->
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Car" ? "active fw-bold" : "")"
-                               asp-area="" asp-controller="Car" asp-action="Index">
-                                <i class="bi bi-box2-fill me-1"></i>Wagony
-                            </a>
-                        </li>
-                        
-                        <!-- Miejsca -->
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Seat" ? "active fw-bold" : "")"
-                               asp-area="" asp-controller="Seat" asp-action="Index">
-                                <i class="bi bi-ui-checks-grid me-1"></i>Miejsca
-                            </a>
-                        </li>
-                        
-                        <!-- Stacje -->
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Station" ? "active fw-bold" : "")"
-                               asp-area="" asp-controller="Station" asp-action="Index">
-                                <i class="bi bi-signpost me-1"></i>Stacje
-                            </a>
-                        </li>
-                        
+                        @if (User.IsInRole("Admin"))
+                            {
+                                <!-- Wagony -->
+                                <li class="nav-item">
+                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Car" ? "active fw-bold" : "")"
+                                    asp-area="" asp-controller="Car" asp-action="Index">
+                                        <i class="bi bi-box2-fill me-1"></i>Wagony
+                                    </a>
+                                </li>
+
+                                <!-- Miejsca -->
+                                <li class="nav-item">
+                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Seat" ? "active fw-bold" : "")"
+                                    asp-area="" asp-controller="Seat" asp-action="Index">
+                                        <i class="bi bi-ui-checks-grid me-1"></i>Miejsca
+                                    </a>
+                                </li>
+
+                                <!-- Stacje -->
+                                <li class="nav-item">
+                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Station" ? "active fw-bold" : "")"
+                                    asp-area="" asp-controller="Station" asp-action="Index">
+                                        <i class="bi bi-signpost me-1"></i>Stacje
+                                    </a>
+                                </li>
+                            }
+
                         <!-- Trasy -->
                         <li class="nav-item">
                             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Route" ? "active fw-bold" : "")"
@@ -69,13 +72,23 @@
                             </a>
                         </li>
                         
-                        <!-- Rezerwacje -->
+                        @if (User.IsInRole("Admin"))
+                            {
+                                <!-- Rezerwacje -->
+                                <li class="nav-item">
+                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reservation" ? "active fw-bold" : "")"
+                                    asp-area="" asp-controller="Reservation" asp-action="Index">
+                                        <i class="bi bi-ticket-perforated me-1"></i>Rezerwacje
+                                    </a>
+                                </li>
+                            }
+
+                        <!-- Import trasy z API PKP -->
+                        @*
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reservation" ? "active fw-bold" : "")"
-                               asp-area="" asp-controller="Reservation" asp-action="Index">
-                                <i class="bi bi-ticket-perforated me-1"></i>Rezerwacje
-                            </a>
+                            <a class="nav-link" asp-controller="PlkImport" asp-action="Import">Import trasy z API PKP</a>
                         </li>
+                        *@
 
                         <!-- Najdłuższe wolne miejsca -->
                         <li class="nav-item">
@@ -120,3 +133,9 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

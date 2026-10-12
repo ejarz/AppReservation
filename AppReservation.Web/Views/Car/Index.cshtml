@@ -8,16 +8,16 @@
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <div>
         @TempData["SuccessMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 }
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div>
         @TempData["ErrorMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 }
 
@@ -25,12 +25,13 @@
     <a asp-action="Create" class="btn btn-primary">Dodaj nowy wagon</a>
 </p>
 
-<div class="card shadow-sm border-0 mb-4">
+<div class="card border-0 mb-4">
     <div class="card-header bg-white py-3 border-bottom">
         <h5 class="card-title mb-0 fw-bold text-secondary">
             Filtruj wagony
         </h5>
     </div>
+
     <div class="card-body">
         <div asp-validation-summary="All" class="text-danger small mb-3"></div>
 
@@ -74,7 +75,7 @@
     </div>
 </div>
 
-<div class="table-responsive shadow-sm rounded">
+<div class="table-responsive rounded">
     <table class="table table-striped table-hover align-middle mb-0">
         <thead class="table-dark">
             <tr>
@@ -107,7 +108,7 @@
                         </td>
                         <td class="text-end">
                             <a asp-action="Update" asp-route-id="@item.CarId" class="btn btn-sm btn-warning me-1">Edycja</a>
-                            <a asp-action="Details" asp-route-id="@item.CarId" class="btn btn-sm btn-info me-1">Miejsca</a>
+                            <a asp-action="Details" asp-route-id="@item.CarId" class="btn btn-sm btn-info me-1">Szczegóły</a>
 
                             <button type="button"
                                     class="btn btn-sm btn-danger"

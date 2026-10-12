@@ -1,0 +1,42 @@
+﻿@model AppReservation.Web.ViewModels.PlkImportViewModel
+
+@{
+    ViewData["Title"] = "Import trasy z PKP PLK";
+}
+
+<div class="container mt-4">
+    <h2>Pobierz rozkład jazdy z API PKP PLK</h2>
+    <p class="text-muted">Wprowadź numer pociągu, aby pobrać jego treasę i zapisać ją w systemie.</p>
+    <hr />
+
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Import" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="TrainNum" class="form-label"></label>
+                    <input asp-for="TrainNum" class="form-control" />
+                    <span asp-validation-for="TrainNum" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="RouteDate" class="form-label"></label>
+                    <input asp-for="RouteDate" type="date" class="form-control" />
+                    <span asp-validation-for="RouteDate" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TrainId" class="form-label"></label>
+                    <select asp-for="TrainId" asp-items="Model.AvailableTrains" class="form-select">
+                        <option value="">-- Wybierz układ wagonów z bazy --</option>
+                    </select>
+                    <span asp-validation-for="TrainId" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Pobierz i zapisz trasę</button>
+                <a asp-controller="Route" asp-action="Index" class="btn btn-outline-secondary">Wróć do listy tras</a>
+            </form>
+        </div>
+    </div>
+</div>

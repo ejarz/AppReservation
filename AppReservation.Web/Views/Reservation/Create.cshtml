@@ -49,11 +49,11 @@
 
             <!-- Wolne miejsce -->
             <div class="form-group mb-4">
-                <label asp-for="SeatNum" class="form-label fw-bold">Wybierz miejsce</label>
-                <select asp-for="SeatNum" id="seatSelect" class="form-select" disabled>
+                <label asp-for="SeatId" class="form-label fw-bold">Wybierz miejsce</label>
+                <select asp-for="SeatId" id="seatSelect" class="form-select" disabled>
                     <option value="">Najpierw wybierz wagon</option>
                 </select>
-                <span asp-validation-for="SeatNum" class="text-danger"></span>
+                <span asp-validation-for="SeatId" class="text-danger"></span>
             </div>
 
             <button type="submit" class="btn btn-success">
@@ -65,9 +65,6 @@
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -94,11 +91,11 @@
 
                 try {
                     const url = `/Reservation/GetAvailableSeats?carId=${carId}&routeId=${routeId}&fromStationRouteId=${fromId}&toStationRouteId=${toId}`;
-                    const response = await fetch(url);
+                    const request = await fetch(url);
 
-                    if (!response.ok) return;
+                    if (!request.ok) return;
 
-                    const seats = await response.json();
+                    const seats = await request.json();
 
                     if (!seats || seats.length === 0) {
                         seatSelect.innerHTML = `<option value="">Brak wolnych miejsc w tym wagonie dla wybranego odcinka</option>`;
@@ -128,13 +125,13 @@
                 if (!routeId) return;
 
                 try {
-                    const response = await fetch(`/Reservation/GetRouteData?routeId=${routeId}`);
-                    if (!response.ok) {
-                        console.error('Błąd HTTP trasy:', response.status);
+                    const request = await fetch(`/Reservation/GetRouteData?routeId=${routeId}`);
+                    if (!request.ok) {
+                        console.error('Błąd HTTP trasy:', request.status);
                         return;
                     }
 
-                    const data = await response.json();
+                    const data = await request.json();
                     console.log('Pobrane dane trasy:', data);
 
                     // Stacje

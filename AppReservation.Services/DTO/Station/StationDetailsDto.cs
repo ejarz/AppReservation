@@ -9,7 +9,7 @@ namespace AppReservation.Services.DTO.Station
     {
         public int StationId { get; set; }
         public string Name { get; set; } = string.Empty;
-        //Może lepiej surowe StationRoute?
+
         public List<StationRouteDto> StationRoutes { get; set; } = new();
     }
 }

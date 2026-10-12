@@ -5,9 +5,8 @@ using AppReservation.Services.Mapping;
 using AppReservation.Web.Mapping;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
+using AppReservation.Model;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,7 +18,7 @@ builder.Services.AddDbContext<MyDbContext>(options =>
     options.UseSqlServer(connectionString)
            .UseLazyLoadingProxies());
 
-builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+builder.Services.AddIdentity<User, IdentityRole>(options =>
 {
     options.Password.RequireDigit = true;
     options.Password.RequiredLength = 8;
@@ -31,8 +30,7 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 .AddDefaultUI()
 .AddDefaultTokenProviders();
 
-//Rejestracja pamięci podręcznej, sesji
-//Potrzebne do przechowania info z importu
+//Rejestracja pamięci podręcznej, sesji - potrzebne do przechowania info z importu
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
@@ -62,6 +60,7 @@ builder.Services.AddAutoMapper(cfg =>
     cfg.AddProfile<AppReservation.Web.Mapping.StationRouteProfile>();
     cfg.AddProfile<AppReservation.Web.Mapping.StationProfile>();
     cfg.AddProfile<AppReservation.Web.Mapping.TrainProfile>();
+    cfg.AddProfile<AppReservation.Web.Mapping.PlkImportProfile>();
 });
 
 builder.Services.AddScoped<ITrainService, TrainService>();
@@ -72,6 +71,24 @@ builder.Services.AddScoped<IRouteService, RouteService>();
 builder.Services.AddScoped<IStationRouteService, StationRouteService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<ILongestFreeSeatService, LongestFreeSeatService>();
+builder.Services.AddScoped<IRouteSynchService, RouteSynchService>();
+builder.Services.AddScoped<RouteSynchService>();
+
+// Rejestracja klienta API PLK
+builder.Services.AddHttpClient<IPlkApi, PlkApi>((serviceProvider, client) =>
+{
+    // Pobranie konfiguracji z appsettings.json (api pkp plk)
+    var config = serviceProvider.GetRequiredService<IConfiguration>();
+    var baseUrl = config["PlkApi:BaseUrl"] ?? "https://pdp-api.plk-sa.pl/api/v1/";
+    var apiKey = config["PlkApi:ApiKey"];
+
+    client.BaseAddress = new Uri(baseUrl);
+
+    if (!string.IsNullOrWhiteSpace(apiKey))
+    {
+        client.DefaultRequestHeaders.Add("X-API-Key", apiKey);
+    }
+});
 
 builder.Services.AddOpenApi();
 
@@ -93,7 +110,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Configure the HTTP request pipeline.
+// Konfiguracja potoku żądań HTTP
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

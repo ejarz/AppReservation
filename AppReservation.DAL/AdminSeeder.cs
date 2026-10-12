@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using AppReservation.Model;
 
 namespace AppReservation.DAL
 {
@@ -10,7 +11,7 @@ namespace AppReservation.DAL
     {
         public static async Task SeedAdmin(IServiceProvider serviceProvider)
         {
-            var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            var userManager = serviceProvider.GetRequiredService<UserManager<User>>();
             
             var email = "admin@wp.pl";
             var password = "Admin123!";
@@ -18,7 +19,7 @@ namespace AppReservation.DAL
             var user = await userManager.FindByEmailAsync(email);
             if (user == null)
             {
-                user = new IdentityUser
+                user = new User
                 {
                     UserName = email,
                     Email = email,

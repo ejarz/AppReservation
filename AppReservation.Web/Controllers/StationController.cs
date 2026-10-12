@@ -2,10 +2,12 @@
 using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AppReservation.Web.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class StationController : Controller
     {
         private readonly IStationService _stationService;

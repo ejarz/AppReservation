@@ -9,14 +9,14 @@
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <div>
         @TempData["SuccessMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div>
         @TempData["ErrorMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
@@ -54,8 +54,16 @@
                         <td><span class="badge bg-secondary">#@item.Order</span></td>
                         <td>@item.StationId</td>
                         <td>@item.Name</td>
+                        @*
                         <td>@item.ArrivalSchedule.ToString("HH:mm (dd.MM)")</td>
                         <td>@item.DepartureSchedule.ToString("HH:mm (dd.MM)")</td>
+                        *@
+                        <td>
+                            @(item.ArrivalSchedule > DateTime.MinValue ? item.ArrivalSchedule.ToString("HH:mm (dd.MM)") : "-")
+                        </td>
+                        <td>
+                            @(item.DepartureSchedule > DateTime.MinValue ? item.DepartureSchedule.ToString("HH:mm (dd.MM)") : "-")
+                        </td>
                         <td class="text-end">
                             <a asp-action="Update" asp-route-id="@item.StationRouteId" class="btn btn-sm btn-warning me-1">Edycja</a>
                             <a asp-action="Details" asp-route-id="@item.StationRouteId" class="btn btn-sm btn-info me-1">Szczegóły</a>

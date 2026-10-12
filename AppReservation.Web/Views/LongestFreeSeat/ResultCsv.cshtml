@@ -1,0 +1,124 @@
+﻿@model AppReservation.Web.ViewModels.LongestFreeSeatViewModel
+
+@{
+    ViewData["Title"] = "Najdłużej wolne miejsca: Import CSV";
+}
+
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1 fw-bold">Najdłużej wolne miejsca</h2>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Import i filtrowanie -->
+    <div class="card border-0 mb-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 fw-bold text-secondary">
+                Wyszukiwanie z zaimportowanego pliku CSV
+            </h5>
+            @if (Model.HasImportedData)
+            {
+                <form asp-action="ResetCsv" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        Wyczyść wczytany plik
+                    </button>
+                </form>
+            }
+        </div>
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            <form asp-action="ResultCsv" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-secondary">
+                        @(Model.HasImportedData ? "Zmień plik CSV:" : "Wybierz plik CSV:")
+                    </label>
+                    <input type="file" asp-for="CsvFile" class="form-control" accept=".csv" />
+                </div>
+
+                @if (Model.HasImportedData)
+                {
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-secondary">Stacja od:</label>
+                        <select asp-for="FromStationName" asp-items="Model.AvailableStations" class="form-select">
+                            <option value="">Cała trasa (od początku)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-secondary">Stacja do:</label>
+                        <select asp-for="ToStationName" asp-items="Model.AvailableStations" class="form-select">
+                            <option value="">Cała trasa (do końca)</option>
+                        </select>
+                    </div>
+                }
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        @(Model.HasImportedData ? "Filtruj" : "Wczytaj CSV")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabela wyników -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="card-title mb-0 fw-bold">Wyniki wyszukiwania z pliku</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Wagon nr</th>
+                        <th>Miejsce nr</th>
+                        <th>Wolne od stacji</th>
+                        <th>Wolne do stacji</th>
+                        <th>Długość odcinka</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Results == null)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-5">
+                                Wgraj plik CSV, aby przeanalizować wolne miejsca.
+                            </td>
+                        </tr>
+                    }
+                    else if (!Model.Results.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-5">
+                                Brak wolnych miejsc w pliku dla wybranego przedziału stacji.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Results)
+                        {
+                            <tr>
+                                <td class="ps-4"><strong>Wagon @item.CarNum</strong></td>
+                                <td>@item.SeatNum</td>
+                                <td>@item.FromStationName</td>
+                                <td>@item.ToStationName</td>
+                                <td>@item.FreeStationCount</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

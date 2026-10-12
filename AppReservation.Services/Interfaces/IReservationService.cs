@@ -12,7 +12,7 @@ namespace AppReservation.Services.Interfaces
         Task<ReservationDetailsDto?> GetByIdAsync(int id);
         Task<ReservationDto> CreateAsync(ReservationCreateDto dto);
         Task<bool> UpdateStatusAsync(int id, string newState);
-        Task<bool> CancelReservationAsync(int id);
+        //Task<bool> CancelReservationAsync(int id);
         Task<bool> DeleteAsync(int id);
     }
 }

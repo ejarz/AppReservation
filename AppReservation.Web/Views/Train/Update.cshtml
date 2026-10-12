@@ -9,7 +9,7 @@
 
 <div class="row">
     <div class="col-md-6">
-        <form asp-action="Edit">
+        <form asp-action="Update">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <input type="hidden" asp-for="TrainId" />
@@ -20,9 +20,8 @@
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="TrainFormationNum" class="form-label">Numer składu</label>
-                <input asp-for="TrainFormationNum" class="form-control" />
-                <span asp-validation-for="TrainFormationNum" class="text-danger"></span>
+                <label class="form-label">Nr składu</label>
+                <input value="@Model.TrainFormationNum" class="form-control" disabled />
             </div>
 
             <button type="submit" class="btn btn-warning">Zapisz zmiany</button>
@@ -30,9 +29,3 @@
         </form>
     </div>
 </div>
-
-@section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
-}

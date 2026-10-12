@@ -1,4 +1,5 @@
 ﻿using AppReservation.DAL;
+using AppReservation.Services.DTO.LongestFreeSeat;
 using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +13,7 @@ namespace AppReservation.Web.Controllers
     {
         private readonly ILongestFreeSeatService _seatService;
         private readonly MyDbContext _context;
+        private const string SessionCsvKey = "ImportedRouteCsv";
 
         public LongestFreeSeatController(ILongestFreeSeatService seatService, MyDbContext context)
         {
@@ -31,18 +33,20 @@ namespace AppReservation.Web.Controllers
 
             try
             {
+                //Pobranie tras z bd + przypisane pociągi
                 var routes = await _context.Routes
                     .Include(r => r.Train)
                     .AsNoTracking()
                     .ToListAsync();
 
+                //Przypisanie tras do widoku (lista wyboru)
                 viewModel.AvailableRoutes = routes.Select(r => new SelectListItem
                 {
                     Value = r.RouteId.ToString(),
                     Text = $"Kurs #{r.RouteId} (Pociąg: {r.TrainId})"
                 }).ToList();
 
-                //wywołanie algorytmu
+                //wywołanie algorytmu; wybrano -> ładuje stacje trasy
                 if (routeId.HasValue)
                 {
                     var stations = await _context.StationRoutes
@@ -62,6 +66,7 @@ namespace AppReservation.Web.Controllers
 
                     try
                     {
+                        // WYwołanie algorytmu znalezienia nwm
                         viewModel.Results = await _seatService.GetLongestFreeSeatAsync(
                             routeId.Value,
                             fromStationName,
@@ -103,9 +108,11 @@ namespace AppReservation.Web.Controllers
 
             try
             {
+                // Pobranie danych do eksportu
                 var csvData = await _seatService.ExportDataToCsvAsync(routeId.Value);
                 string fileName = $"kurs_{routeId.Value}_dane_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
 
+                // Zwraca Csv do pobrania
                 return File(csvData, "text/csv; charset=utf-8", fileName);
             }
             catch (Exception ex)
@@ -115,46 +122,68 @@ namespace AppReservation.Web.Controllers
             }
         }
 
-        //Import danych z csv
-        [HttpPost]
-        [HttpPost]
-        public async Task<IActionResult> ImportCsv(LongestFreeSeatViewModel model)
+        //Wczytanie danych z CSV
+        public IActionResult ResultCsv()
         {
-            const string sessionKey = "UploadedRouteCsv";
+            var model = new LongestFreeSeatViewModel();
+            string? csvContent = HttpContext.Session.GetString(SessionCsvKey);
 
-            // Nowy plik -> odczytanie + zapisz w sesji
+            // Jeśli jest już wgrany plik csv
+            if (!string.IsNullOrWhiteSpace(csvContent))
+            {
+                try
+                {
+                    // Odczytanie i pasrsowanie danych z csv
+                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csvContent));
+                    var importedData = _seatService.ParseCsvData(stream);
+
+                    // Lista stacji do wyboru w widoku
+                    model.AvailableStations = CreateStationList(importedData);
+
+                    // Obliczenie domyślnych wyników dla całej trasy
+                    model.Results = _seatService.GetLongestFreeSeatFromImport(importedData, null, null);
+                }
+                catch (Exception)
+                {
+                    // Jeśli błąd, usuwa dane z sesji
+                    HttpContext.Session.Remove(SessionCsvKey);
+                }
+            }
+
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResultCsv(LongestFreeSeatViewModel model)
+        {
+            // Nowy plik przesłany z dysku
             if (model.CsvFile != null && model.CsvFile.Length > 0)
             {
                 using var reader = new StreamReader(model.CsvFile.OpenReadStream(), Encoding.UTF8);
                 string fileContent = await reader.ReadToEndAsync();
-                HttpContext.Session.SetString(sessionKey, fileContent);
+                HttpContext.Session.SetString(SessionCsvKey, fileContent);
             }
 
-            //Pobranie treści z CSV z sesji
-            string? csvContent = HttpContext.Session.GetString(sessionKey);
+            // Pobranie danych z sesji
+            string? csvContent = HttpContext.Session.GetString(SessionCsvKey);
 
             if (string.IsNullOrWhiteSpace(csvContent))
             {
                 ModelState.AddModelError("", "Brak wczytanego pliku CSV. Wybierz plik z dysku.");
-                await ReAvailableRoutesAsync(model);
-                return View("Index", model);
+                return View(model);
             }
+
+            ImportedRouteDataDto? importedData = null;
 
             try
             {
+                // Parsowanie danych z Csv do Dto
                 using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csvContent));
-                var importedData = _seatService.ParseCsvData(stream);
+                importedData = _seatService.ParseCsvData(stream);
 
-                // Wypełnieniej listyę stacji
-                model.AvailableStations = importedData.Stations
-                    .Select(s => new SelectListItem
-                    {
-                        Value = s.StationName,
-                        Text = $"{s.Order}. {s.StationName}",
-                        Selected = s.StationName == model.FromStationName || s.StationName == model.ToStationName
-                    }).ToList();
+                model.AvailableStations = CreateStationList(importedData, model.FromStationName, model.ToStationName);
 
-                // Obliczenie nwm w pamięci
+                // Wywołanie algorytmu dla wybranych stacji
                 model.Results = _seatService.GetLongestFreeSeatFromImport(
                     importedData,
                     model.FromStationName,
@@ -168,31 +197,32 @@ namespace AppReservation.Web.Controllers
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError("", $"Błąd podczas przetwarzania: {ex.Message}");
+                ModelState.AddModelError("", $"Błąd {ex.Message}");
                 model.Results = new();
             }
 
-            await ReAvailableRoutesAsync(model);
-            return View("Index", model);
+            return View(model);
         }
 
         //Wyczyszczenie wczytanego CSV
         [HttpPost]
         public IActionResult ResetCsv()
         {
-            HttpContext.Session.Remove("UploadedRouteCsv");
-            return RedirectToAction(nameof(Index));
+            HttpContext.Session.Remove("ImportedRouteCsv");
+            // Przekierwoanie do pustego widoku
+            return RedirectToAction(nameof(ResultCsv));
         }
-  
-        //pokaż ponownie listę tras
-        private async Task ReAvailableRoutesAsync(LongestFreeSeatViewModel model)
+
+        // Pomocnicze: tworzy listę opcji wyboru stacji z csv
+        private static List<SelectListItem> CreateStationList(ImportedRouteDataDto data, string? from = null, string? to = null)
         {
-            var routes = await _context.Routes.Include(r => r.Train).AsNoTracking().ToListAsync();
-            model.AvailableRoutes = routes.Select(r => new SelectListItem
-            {
-                Value = r.RouteId.ToString(),
-                Text = $"Kurs #{r.RouteId} (Pociąg: {r.TrainId})"
-            }).ToList();
+            return data.Stations
+                .Select(s => new SelectListItem
+                {
+                    Value = s.StationName,
+                    Text = $"{s.Order}. {s.StationName}",
+                    Selected = s.StationName == from || s.StationName == to
+                }).ToList();
         }
     }
 }

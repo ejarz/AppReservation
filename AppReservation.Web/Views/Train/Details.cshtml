@@ -10,8 +10,7 @@
     <dl class="row">
         <dt class="col-sm-3">ID Pociągu:</dt>
         <dd class="col-sm-9">@Model.TrainId</dd>
-
-        <dt class="col-sm-3">Numer składu:</dt>
+        <dt class="col-sm-3">Nr składu:</dt>
         <dd class="col-sm-9">@Model.TrainFormationNum</dd>
     </dl>
 
@@ -23,7 +22,10 @@
             {
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     @car.DisplayName
-                    <a asp-controller="Car" asp-action="Details" asp-route-id="@car.CarId" class="btn btn-sm btn-outline-info">Miejsca</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Car" asp-action="Details" asp-route-id="@car.CarId" class="btn btn-sm btn-outline-info">Miejsca</a>
+                    }
                 </li>
             }
         </ul>
@@ -41,7 +43,10 @@
             {
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     Trasa #@route.RouteId - Odjazd: @route.Date.ToString("dd.MM.yyyy HH:mm")
-                    <a asp-controller="Route" asp-action="Details" asp-route-id="@route.RouteId" class="btn btn-sm btn-outline-info">Szczegóły trasy</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Route" asp-action="Details" asp-route-id="@route.RouteId" class="btn btn-sm btn-outline-info">Szczegóły trasy</a>
+                    }
                 </li>
             }
         </ul>
@@ -52,7 +57,10 @@
     }
 
     <div class="mt-4">
-        <a asp-action="Update" asp-route-id="@Model.TrainId" class="btn btn-warning">Edytuj</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Update" asp-route-id="@Model.TrainId" class="btn btn-warning">Edytuj</a>
+        }
         <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
     </div>
 </div>

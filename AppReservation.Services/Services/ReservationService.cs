@@ -24,7 +24,7 @@ namespace AppReservation.Services.Services
         public async Task<IEnumerable<ReservationDto>> GetAllAsync()
         {
             var reservations = await _context.Reservations
-                .Include(r => r.Seat)
+                .Include(r => r.Seat!)
                     .ThenInclude(s => s.Car)
                 .Include(r => r.Route)
                 .Include(r => r.StationRouteFrom)
@@ -40,13 +40,13 @@ namespace AppReservation.Services.Services
             if (id <= 0) return null;
 
             var reservation = await _context.Reservations
-                .Include(r => r.Seat)
+                .Include(r => r.Seat!)
                     .ThenInclude(s => s.Car)
-                .Include(r => r.Route)
+                .Include(r => r.Route!)
                     .ThenInclude(t => t.Train)
-                .Include(r => r.StationRouteFrom)
+                .Include(r => r.StationRouteFrom!)
                     .ThenInclude(f => f.Station)
-                .Include(r => r.StationRouteTo)
+                .Include(r => r.StationRouteTo!)
                     .ThenInclude(t => t.Station)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.ReservationId == id);
@@ -160,6 +160,7 @@ namespace AppReservation.Services.Services
             return true;
         }
 
+        /*
         public async Task<bool> CancelReservationAsync(int id)
         {
             if (id <= 0) return false;
@@ -179,6 +180,7 @@ namespace AppReservation.Services.Services
 
             return true;
         }
+        */
 
         public async Task<bool> DeleteAsync(int id)
         {

@@ -3,11 +3,13 @@ using AppReservation.Services.DTO.Seat;
 using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AppReservation.Web.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class SeatController : Controller
     {
         private readonly ISeatService _seatService;

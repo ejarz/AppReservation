@@ -13,6 +13,6 @@ namespace AppReservation.Web.ViewModels
         public List<LongestFreeSeatDto>? Results { get; set; }
         //Import:
         public IFormFile? CsvFile { get; set; } //plik przesłany przez użytkownika; Microsoft.AspNetCore.Http
-        public bool HasImportedData => AvailableStations.Any();
+        public bool HasImportedData => AvailableStations != null && AvailableStations.Any();
     }
 }

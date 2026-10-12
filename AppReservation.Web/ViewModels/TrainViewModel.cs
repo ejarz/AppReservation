@@ -7,7 +7,7 @@ namespace AppReservation.Web.ViewModels
         public string TrainId { get; set; } = string.Empty;
         public string TrainFormationNum { get; set; } = string.Empty;
         //pomocnicze:
-        public string DisplayName => $"{TrainId} (Skład nr {TrainFormationNum})";
+        public string DisplayName => $"Pociąg {TrainId}";
     }
 
     public class TrainCreateViewModel
@@ -18,9 +18,6 @@ namespace AppReservation.Web.ViewModels
 
         [Required(ErrorMessage = "Nr składu jest wymagany.")]
         public string TrainFormationNum { get; set; } = string.Empty;
-
-        //lista id wybranych wagonów (z Checkboxów na UI)
-        //public List<int> CarIds { get; set; } = new();
     }
 
     public class TrainUpdateViewModel

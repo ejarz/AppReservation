@@ -2,296 +2,339 @@
 using AppReservation.Services.DTO.LongestFreeSeat;
 using AppReservation.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
-namespace AppReservation.Services.Services
+namespace AppReservation.Services.Services;
+
+public class LongestFreeSeatService : ILongestFreeSeatService
 {
-    public class LongestFreeSeatService : ILongestFreeSeatService
-    {
-        private readonly MyDbContext _context;
+    private readonly MyDbContext _context;
 
-        public LongestFreeSeatService(MyDbContext context)
+    public LongestFreeSeatService(MyDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<List<LongestFreeSeatDto>> GetLongestFreeSeatAsync(int routeId, string? fromStationName = null, string? toStationName = null)
+    {
+        if (routeId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(routeId), "Nieprawidłowe ID trasy.");
+
+        //Pobranie trasy->pociągu->wagonów->miejsc
+        var route = await _context.Routes
+            .Include(r => r.Train!)
+                .ThenInclude(t => t.Cars)
+                    .ThenInclude(c => c.Seats)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.RouteId == routeId);
+
+        if (route == null)
+            throw new InvalidOperationException("Wybrana trasa nie istnieje.");
+
+        if (route.Train?.Cars == null || !route.Train.Cars.Any())
+            throw new InvalidOperationException("Pociąg przypisany do tej trasy nie posiada wagonów.");
+
+        //Pobranie stacji trasy w kolejności
+        var routeStations = await _context.StationRoutes
+            .Where(rs => rs.RouteId == routeId)
+            .OrderBy(rs => rs.Order)
+            .Include(rs => rs.Station)
+            .AsNoTracking()
+            .ToListAsync();
+
+        if (routeStations.Count < 2)
+            throw new InvalidOperationException("Wybrana trasa nie posiada wystarczającej liczby stacji.");
+
+        //Pobranie rezerwacji dla trasy
+        var reservations = await _context.Reservations
+            .Where(r => r.RouteId == routeId /* && r.State != "Anulowana" */)
+            .AsNoTracking()
+            .ToListAsync();
+
+        // Mapowanie do modelu wewn (encje bd -> model dto [taki sam dla zimportowanych])
+        var importedData = new ImportedRouteDataDto
         {
-            _context = context;
+            Stations = routeStations.Select(rs => new ImportedStationDto
+            {
+                RouteStationId = rs.StationRouteId,
+                Order = rs.Order,
+                StationName = rs.Station?.Name ?? string.Empty
+            }).ToList(),
+
+            // spłaszczanie listy miejsc z wagonów pociągu do jednej listy
+            Seats = route.Train.Cars
+                .Where(c => c.Seats != null)
+                .SelectMany(c => c.Seats.Select(s => new ImportedSeatDto
+                {
+                    SeatId = s.SeatId,
+                    CarNum = c.CarNum,
+                    SeatNum = s.SeatNum
+                })).ToList(),
+
+            Reservations = reservations.Select(res => new ImportedReservationDto
+            {
+                ReservationId = res.ReservationId,
+                SeatId = res.SeatId,
+                FromRouteStationId = res.StationRouteFromId,
+                ToRouteStationId = res.StationRouteToId,
+                State = res.State
+            }).ToList()
+        };
+
+        return GetLongestFreeSeatFromImport(importedData, fromStationName, toStationName);
+    }
+
+    public List<LongestFreeSeatDto> GetLongestFreeSeatFromImport(ImportedRouteDataDto data, string? fromStationName = null, string? toStationName = null)
+    {
+        if (data.Stations == null || data.Stations.Count < 2)
+            throw new InvalidOperationException("Plik nie zawiera wystarczającej liczby stacji.");
+
+        if (data.Seats == null || !data.Seats.Any())
+            throw new InvalidOperationException("Plik nie zawiera listy miejsc w pociągu.");
+
+        // Ustawienie stacji trasy w odpowiedniej kolejności
+        var routeStations = data.Stations.OrderBy(s => s.Order).ToList();
+        // Liczba segmentów między stacjami (n-1)
+        int allSegments = routeStations.Count - 1;
+
+        // Idx (0, n-1) na podst. RouteStationId
+        var stationIndexById = routeStations
+            .Select((s, index) => new { s.RouteStationId, Index = index })
+            .ToDictionary(x => x.RouteStationId, x => x.Index);
+
+        //Domyślnie - cała trasa
+        int start = 0;
+        int end = allSegments;
+
+        //Jeśli wybrano stację pocz., to start -> jej idx
+        if (!string.IsNullOrWhiteSpace(fromStationName))
+        {
+            var startStation = routeStations.FirstOrDefault(s =>
+                string.Equals(s.StationName.Trim(), fromStationName.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (startStation == null)
+                throw new InvalidOperationException($"Stacja początkowa '{fromStationName}' nie istnieje na wybranej trasie.");
+
+            start = stationIndexById[startStation.RouteStationId];
         }
 
-        public async Task<List<LongestFreeSeatDto>> GetLongestFreeSeatAsync(int routeId, string? fromStationName = null, string? toStationName = null)
+        // Jeśli wybrano stację końc., to end -> jej idx
+        if (!string.IsNullOrWhiteSpace(toStationName))
         {
-            if (routeId <= 0)
+            var endStation = routeStations.FirstOrDefault(s =>
+                string.Equals(s.StationName.Trim(), toStationName.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (endStation == null)
+                throw new InvalidOperationException($"Stacja końcowa '{toStationName}' nie istnieje na wybranej trasie.");
+
+            end = stationIndexById[endStation.RouteStationId];
+        }
+
+        if (start >= end)
+            throw new InvalidOperationException("Stacja końcowa musi znajdować się za stacją początkową.");
+
+        // Grupowanie rezerwacji po SeatId (szybszy dostęp)
+        var activeReservations = (data.Reservations ?? new List<ImportedReservationDto>())
+            //.Where(r => !string.Equals(r.State, "Anulowana", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(r => r.SeatId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var possibleLongestFreeList = new List<LongestFreeSeatDto>();
+
+        foreach (var seat in data.Seats.OrderBy(s => s.CarNum).ThenBy(s => s.SeatNum))
+        {
+            //Tab. true-zajęte false-wolne (segmenty między stacjami seg, seg+1)
+            bool[] isSegmentOccupied = new bool[allSegments];
+
+            if (activeReservations.TryGetValue(seat.SeatId, out var seatReservations))
             {
-                throw new InvalidOperationException("Nieprawidłowe id trasy.");
-            }
-
-            var routeStations = await _context.StationRoutes
-                .Where(rs => rs.RouteId == routeId)
-                .OrderBy(rs => rs.Order)
-                .Include(rs => rs.Station)
-                .AsNoTracking()
-                .ToListAsync();
-
-            if (routeStations.Count < 2 || routeStations == null)
-            {
-                throw new InvalidOperationException("Wybrana trasa nie posiada wystarczającej liczby stacji.");
-            }
-
-            int allSegments = routeStations.Count - 1;
-
-            //od 0 do n-1
-            var stationIndexById = routeStations
-                .Select((s, index) => new { s.StationRouteId, Index = index })
-                .ToDictionary(x => x.StationRouteId, x => x.Index);
-
-            // zakres okna segmentów/odcinków
-            int start = 0;
-            int end = allSegments;
-
-            if (!string.IsNullOrWhiteSpace(fromStationName))
-            {
-                var startStation = routeStations.FirstOrDefault(s =>
-                    s.Station != null && string.Equals(s.Station.Name.Trim(), fromStationName.Trim(), StringComparison.OrdinalIgnoreCase));
-
-                if (startStation == null)
+                foreach (var re in seatReservations)
                 {
-                    throw new InvalidOperationException($"Stacja początkowa nie istnieje na wybranej trasie.");
+                    // Odczyt idx. Jeśli rezerwacja jest poza zakresem stacji -> pomijamy ją
+                    if (stationIndexById.TryGetValue(re.FromRouteStationId, out int fromIdx) &&
+                        stationIndexById.TryGetValue(re.ToRouteStationId, out int toIdx))
+                    {
+                        // Wszystkie segmenty, gdzie jest rezerwacja -> true (zajęte)
+                        for (int seg = Math.Max(0, fromIdx); seg < toIdx && seg < allSegments; seg++)
+                        {
+                            isSegmentOccupied[seg] = true;
+                        }
+                    }
                 }
-                
-                start = stationIndexById[startStation.StationRouteId];
             }
 
-            if (!string.IsNullOrWhiteSpace(toStationName))
-            {
-                var endStation = routeStations.FirstOrDefault(s =>
-                    s.Station != null && string.Equals(s.Station.Name.Trim(), toStationName.Trim(), StringComparison.OrdinalIgnoreCase));
+            // Szukanie najdł. wolnego segmentu w zakresie start-end (gdzie isSegmentOccupied == false)
+            int currentLength = 0;
+            int startSegmentIdx = -1;
 
-                if (endStation == null)
+            for (int seg = start; seg < end; seg++)
+            {
+                if (!isSegmentOccupied[seg])
                 {
-                    throw new InvalidOperationException($"Stacja końcowa '{toStationName}' nie istnieje na wybranej trasie.");
+                    //Początek nowego wolnego segmentu
+                    if (currentLength == 0) startSegmentIdx = seg;
+                    currentLength++;
                 }
-                
-                end = stationIndexById[endStation.StationRouteId];
+                else
+                {
+                    // Rezerwacja -> zamykanie bieżącego wolnego segmentu
+                    if (currentLength > 0 && startSegmentIdx >= 0)
+                    {
+                        possibleLongestFreeList.Add(CreateDto(seat.CarNum, seat.SeatNum, routeStations, startSegmentIdx, currentLength));
+                        currentLength = 0;
+                        startSegmentIdx = -1;
+                    }
+                }
             }
 
-            //stacja końcowa przed lub taka sama jak początkowa
-            if (start >= end)
+            // Jeśli po zakończeniu pętli nadal jest wolny segment -> zostaje dodany
+            if (currentLength > 0 && startSegmentIdx >= 0)
             {
-                throw new InvalidOperationException("Stacja końcowa musi znajdować się za stacją początkową.");
+                possibleLongestFreeList.Add(CreateDto(seat.CarNum, seat.SeatNum, routeStations, startSegmentIdx, currentLength));
             }
+        }
 
-            var route = await _context.Routes
-                .Include(r => r.Train)
-                    .ThenInclude(t => t.Cars)
-                        .ThenInclude(c => c.Seats)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(r => r.RouteId == routeId);
+        // Zwracanie tylko miejsc, które mają najdł. wolny segment
+        if (!possibleLongestFreeList.Any())
+            return new List<LongestFreeSeatDto>();
 
-            if (route == null)
-            {
-                throw new InvalidOperationException("Wybrana trasa nie istnieje.");
-            }
-            if (route.Train == null || route.Train.Cars == null || !route.Train.Cars.Any())
-            {
-                throw new InvalidOperationException("Pociąg przypisany do tej trasy nie posiada wagonów.");
-            }
+        // Znalezienie maksymalnej długości wolnego segmentu
+        int maxFreeSegments = possibleLongestFreeList.Max(x => x.FreeStationCount);
+        
+        // Zwracanie tylko miejsc, które mają globalnie najdł. wolny segment
+        return possibleLongestFreeList.Where(x => x.FreeStationCount == maxFreeSegments).ToList();
+    }
 
-            var reservations = await _context.Reservations
-                .Where(r => r.RouteId == routeId && r.State != "Anulowana")
-                .AsNoTracking()
-                .ToListAsync();
+    // Pomocnicze: Tworzy obiekt dto na podst. wyznaczonego przedziału wolnych segmentów
+    private static LongestFreeSeatDto CreateDto(int carNum, int seatNum, List<ImportedStationDto> stations, int startIdx, int length)
+    {
+        return new LongestFreeSeatDto
+        {
+            CarNum = carNum,
+            SeatNum = seatNum,
+            FromStationName = stations[startIdx].StationName,
+            ToStationName = stations[startIdx + length].StationName,
+            FreeStationCount = length
+        };
+    }
 
-            var reservationsBySeat = reservations
-                .GroupBy(r => r.SeatId)
-                .ToDictionary(g => g.Key, g => g.ToList());
+    //Generowanie pliku Csv (stacje, miejsca, rezerwacje)
+    public async Task<byte[]> ExportDataToCsvAsync(int routeId)
+    {
+        var route = await _context.Routes
+            .Include(r => r.Train!)
+                .ThenInclude(t => t.Cars)
+                    .ThenInclude(c => c.Seats)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.RouteId == routeId);
 
-            var possibleLongestFreeList = new List<LongestFreeSeatDto>();
+        if (route == null)
+            throw new InvalidOperationException("Wybrana trasa nie istnieje.");
 
-            // sprawdzenie każdego miejsca
+        var routeStations = await _context.StationRoutes
+            .Where(rs => rs.RouteId == routeId)
+            .OrderBy(rs => rs.Order)
+            .Include(rs => rs.Station)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var reservations = await _context.Reservations
+            .Where(r => r.RouteId == routeId && r.State != "Anulowana")
+            .AsNoTracking()
+            .ToListAsync();
+
+        var sb = new StringBuilder();
+
+        sb.AppendLine("[STATIONS]");
+        sb.AppendLine("RouteStationId;Order;StationName");
+        foreach (var st in routeStations)
+        {
+            sb.AppendLine($"{st.StationRouteId};{st.Order};{st.Station?.Name}");
+        }
+
+        sb.AppendLine();
+
+        sb.AppendLine("[SEATS]");
+        sb.AppendLine("SeatId;CarNum;SeatNum");
+        if (route.Train?.Cars != null)
+        {
             foreach (var car in route.Train.Cars.OrderBy(c => c.CarNum))
             {
                 if (car.Seats == null) continue;
-
                 foreach (var seat in car.Seats.OrderBy(s => s.SeatNum))
                 {
-                    // Tab, czy poszczególne odcinki trasy są zajęte czy wolne
-                    bool[] isSegmentOccupied = new bool[allSegments];
-
-                    if (reservationsBySeat.TryGetValue(seat.SeatId, out var seatReservations))
-                    {
-                        foreach (var res in seatReservations)
-                        {
-                            if (stationIndexById.TryGetValue(res.StationRouteFromId, out int fromIdx) &&
-                                stationIndexById.TryGetValue(res.StationRouteToId, out int toIdx))
-                            {
-                                // jak rezerwacja -> blokuje odcinki od fromIdx do (toIdx - 1)
-                                for (int seg = fromIdx; seg < toIdx && seg < allSegments; seg++)
-                                {
-                                    isSegmentOccupied[seg] = true;
-                                }
-                            }
-                        }
-                    }
-
-                    // Szukanie spójnych ciągów w przedziale <start, end)
-                    int currentLength = 0;
-                    int startSegmentIdx = -1;
-
-                    for (int seg = start; seg < end; seg++)
-                    {
-                        if (!isSegmentOccupied[seg])
-                        {
-                            if (currentLength == 0)
-                            {
-                                startSegmentIdx = seg;
-                            }
-                            currentLength++;
-                        }
-                        else
-                        {
-                            if (currentLength > 0 && startSegmentIdx >= 0)
-                            {
-                                possibleLongestFreeList.Add(new LongestFreeSeatDto
-                                {
-                                    CarNum = car.CarNum,
-                                    SeatNum = seat.SeatNum,
-                                    FromStationName = routeStations[startSegmentIdx].Station?.Name ?? string.Empty,
-                                    ToStationName = routeStations[startSegmentIdx + currentLength].Station?.Name ?? string.Empty,
-                                    FreeStationCount = currentLength
-                                });
-
-                                currentLength = 0;
-                                startSegmentIdx = -1;
-                            }
-                        }
-                    }
-
-                    // Gdy wolny ciąg dochodzi do samego końca wybranego segmentu
-                    if (currentLength > 0 && startSegmentIdx >= 0)
-                    {
-                        possibleLongestFreeList.Add(new LongestFreeSeatDto
-                        {
-                            CarNum = car.CarNum,
-                            SeatNum = seat.SeatNum,
-                            FromStationName = routeStations[startSegmentIdx].Station?.Name ?? string.Empty,
-                            ToStationName = routeStations[startSegmentIdx + currentLength].Station?.Name ?? string.Empty,
-                            FreeStationCount = currentLength
-                        });
-                    }
+                    sb.AppendLine($"{seat.SeatId};{car.CarNum};{seat.SeatNum}");
                 }
             }
-
-            if (!possibleLongestFreeList.Any()) return new List<LongestFreeSeatDto>();
-
-            int maxFreeSegments = possibleLongestFreeList.Max(x => x.FreeStationCount);
-            return possibleLongestFreeList.Where(x => x.FreeStationCount == maxFreeSegments).ToList();
         }
 
-        //Do eksportu danych do csv -> do późniejszego sprawdzenia importowania danych z csv 
-        public async Task<byte[]> ExportDataToCsvAsync(int routeId)
+        sb.AppendLine();
+
+        sb.AppendLine("[RESERVATIONS]");
+        sb.AppendLine("ReservationId;SeatId;FromRouteStationId;ToRouteStationId;State");
+        foreach (var res in reservations)
         {
-            var route = await _context.Routes
-                .Include(r => r.Train)
-                    .ThenInclude(t => t.Cars)
-                        .ThenInclude(c => c.Seats)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(r => r.RouteId == routeId);
-
-            if (route == null)
-                throw new InvalidOperationException("Wybrana trasa nie istnieje.");
-
-            var routeStations = await _context.StationRoutes
-                .Where(rs => rs.RouteId == routeId)
-                .OrderBy(rs => rs.Order)
-                .Include(rs => rs.Station)
-                .AsNoTracking()
-                .ToListAsync();
-
-            var reservations = await _context.Reservations
-                .Where(r => r.RouteId == routeId && r.State != "Anulowana")
-                .AsNoTracking()
-                .ToListAsync();
-
-            var sb = new StringBuilder();
-
-            // Stacje (wdł. ich kolejności)
-            sb.AppendLine("=== STACJE TRASY ===");
-            sb.AppendLine("RouteStationId;Kolejnosc;NazwaStacji");
-            foreach (var st in routeStations)
-            {
-                sb.AppendLine($"{st.StationRouteId};{st.Order};\"{st.Station?.Name}\"");
-            }
-
-            // Miejsca w pociągu
-            sb.AppendLine();
-            sb.AppendLine("=== MIEJSCA W POCIAGU ===");
-            sb.AppendLine("SeatId;NrWagonu;NrMiejsca");
-            if (route.Train?.Cars != null)
-            {
-                foreach (var car in route.Train.Cars.OrderBy(c => c.CarNum))
-                {
-                    if (car.Seats == null) continue;
-                    foreach (var seat in car.Seats.OrderBy(s => s.SeatNum))
-                    {
-                        sb.AppendLine($"{seat.SeatId};{car.CarNum};{seat.SeatNum}");
-                    }
-                }
-            }
-
-            //Rezerwacje
-            sb.AppendLine();
-            sb.AppendLine("=== REZERWACJE ===");
-            sb.AppendLine("ReservationId;SeatId;FromRouteStationId;ToRouteStationId;Status");
-            foreach (var res in reservations)
-            {
-                sb.AppendLine($"{res.ReservationId};{res.SeatId};{res.StationRouteFromId};{res.StationRouteToId};\"{res.State}\"");
-            }
-
-            // UTF-8 z BOM, bo polskie znaki
-            return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+            sb.AppendLine($"{res.ReservationId};{res.SeatId};{res.StationRouteFromId};{res.StationRouteToId};{res.State}");
         }
 
-        //Parsowanie danych z pliku CSV do obiektu ImportedRouteDataDto
-        public ImportedRouteDataDto ParseCsvData(Stream csvStream)
+        // Żeby dobrze wyświetlały się polskie znaki
+        return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+    }
+
+    //Parsowanie CSV (ze stacjami, miejscami, rezerwacjami) na ob. ImportedROuteDataDto
+    public ImportedRouteDataDto ParseCsvData(Stream stream)
+    {
+        var result = new ImportedRouteDataDto();
+
+        // Odczyt
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+        string? line;
+        string currentSection = string.Empty;
+
+        while ((line = reader.ReadLine()) != null)
         {
-            var result = new ImportedRouteDataDto();
-            using var reader = new StreamReader(csvStream, Encoding.UTF8);
+            line = line.Trim();
 
-            string? line;
-            string currentSection = string.Empty;
+            // Pomiń puste wiersze i komentarze #
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#"))
+                continue;
 
-            while ((line = reader.ReadLine()) != null)
+            // Wykrywanie nagłówka
+            if (line.StartsWith("[") && line.EndsWith("]"))
             {
-                line = line.Trim();
-                if (string.IsNullOrWhiteSpace(line)) continue;
+                currentSection = line.ToUpperInvariant();
+                continue;
+            }
 
-                if (line.StartsWith("="))
-                {
-                    currentSection = line;
-                    continue;
-                }
+            // Ignorowanie wiersza nagłówkowego
+            if (line.StartsWith("RouteStationId", StringComparison.OrdinalIgnoreCase) ||
+                line.StartsWith("SeatId", StringComparison.OrdinalIgnoreCase) ||
+                line.StartsWith("ReservationId", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
-                //Pominięcie wierszy z nagłówkami
-                if (line.StartsWith("RouteStationId") || line.StartsWith("SeatId") || line.StartsWith("ReservationId"))
-                    continue;
+            var parts = line.Split(';');
 
-                var parts = line.Split(';');
-                if (currentSection.Contains("= STACJE TRASY =") && parts.Length >= 3)
-                {
-                    if (int.TryParse(parts[0], out int id) && int.TryParse(parts[1], out int order))
+            switch (currentSection)
+            {
+                case "[STATIONS]":
+                    if (parts.Length >= 3 &&
+                        int.TryParse(parts[0], out int stationId) &&
+                        int.TryParse(parts[1], out int order))
                     {
                         result.Stations.Add(new ImportedStationDto
                         {
-                            RouteStationId = id,
+                            RouteStationId = stationId,
                             Order = order,
-                            StationName = parts[2].Trim('\"', ' ')
+                            StationName = parts[2].Trim()
                         });
                     }
-                }
-                else if (currentSection.Contains("= MIEJSCA W POCIAGU =") && parts.Length >= 3)
-                {
-                    if (int.TryParse(parts[0], out int seatId) &&
+                    break;
+
+                case "[SEATS]":
+                    if (parts.Length >= 3 &&
+                        int.TryParse(parts[0], out int seatId) &&
                         int.TryParse(parts[1], out int carNum) &&
                         int.TryParse(parts[2], out int seatNum))
                     {
@@ -302,153 +345,31 @@ namespace AppReservation.Services.Services
                             SeatNum = seatNum
                         });
                     }
-                }
-                else if (currentSection.Contains("= REZERWACJE =") && parts.Length >= 5)
-                {
-                    if (int.TryParse(parts[0], out int resId) &&
-                        int.TryParse(parts[1], out int seatId) &&
-                        int.TryParse(parts[2], out int fromId) &&
-                        int.TryParse(parts[3], out int toId))
+                    break;
+
+                case "[RESERVATIONS]":
+                    if (parts.Length >= 5 &&
+                        int.TryParse(parts[0], out int resId) &&
+                        int.TryParse(parts[1], out int resSeatId) &&
+                        int.TryParse(parts[2], out int fromStId) &&
+                        int.TryParse(parts[3], out int toStId))
                     {
                         result.Reservations.Add(new ImportedReservationDto
                         {
                             ReservationId = resId,
-                            SeatId = seatId,
-                            FromRouteStationId = fromId,
-                            ToRouteStationId = toId,
-                            State = parts[4].Trim('\"', ' ')
+                            SeatId = resSeatId,
+                            FromRouteStationId = fromStId,
+                            ToRouteStationId = toStId,
+                            State = parts[4].Trim()
                         });
                     }
-                }
+                    break;
             }
-
-            result.Stations = result.Stations.OrderBy(s => s.Order).ToList();
-            return result;
         }
 
-        public List<LongestFreeSeatDto> GetLongestFreeSeatFromImport(ImportedRouteDataDto data, string? fromStationName = null, string? toStationName = null)
-        {
-            if (data.Stations == null || data.Stations.Count < 2)
-            {
-                throw new InvalidOperationException("Plik nie zawiera wystarczającej liczby stacji.");
-            }
+        // Sortowanie stacji po kolejności
+        result.Stations = result.Stations.OrderBy(s => s.Order).ToList();
 
-            if (data.Seats == null || !data.Seats.Any())
-            {
-                throw new InvalidOperationException("Plik nie zawiera listy miejsc w pociągu.");
-            }
-
-            var routeStations = data.Stations
-                .OrderBy(s => s.Order)
-                .ToList();
-
-            int allSegments = routeStations.Count - 1;
-
-            var stationIndexById = routeStations
-                .Select((s, index) => new { s.RouteStationId, Index = index })
-                .ToDictionary(x => x.RouteStationId, x => x.Index);
-
-            int start = 0;
-            int end = allSegments;
-
-            if (!string.IsNullOrWhiteSpace(fromStationName))
-            {
-                var startStation = routeStations.FirstOrDefault(s =>
-                    string.Equals(s.StationName.Trim(), fromStationName.Trim(), StringComparison.OrdinalIgnoreCase));
-
-                if (startStation == null)
-                    throw new InvalidOperationException("Stacja początkowa nie istnieje na wybranej trasie.");
-
-                start = stationIndexById[startStation.RouteStationId];
-            }
-
-            if (!string.IsNullOrWhiteSpace(toStationName))
-            {
-                var endStation = routeStations.FirstOrDefault(s =>
-                    string.Equals(s.StationName.Trim(), toStationName.Trim(), StringComparison.OrdinalIgnoreCase));
-
-                if (endStation == null)
-                    throw new InvalidOperationException($"Stacja końcowa '{toStationName}' nie istnieje na wybranej trasie.");
-
-                end = stationIndexById[endStation.RouteStationId];
-            }
-
-            if (start >= end)
-            {
-                throw new InvalidOperationException("Stacja końcowa musi znajdować się za stacją początkową.");
-            }
-
-            var activeReservations = data.Reservations
-                .Where(r => r.State != "Anulowana")
-                .GroupBy(r => r.SeatId)
-                .ToDictionary(g => g.Key, g => g.ToList());
-
-            var possibleLongestFreeList = new List<LongestFreeSeatDto>();
-
-            foreach (var seat in data.Seats.OrderBy(s => s.CarNum).ThenBy(s => s.SeatNum))
-            {
-                bool[] isSegmentOccupied = new bool[allSegments];
-
-                if (activeReservations.TryGetValue(seat.SeatId, out var seatReservations))
-                {
-                    foreach (var re in seatReservations)
-                    {
-                        if (stationIndexById.TryGetValue(re.FromRouteStationId, out int fromIdx) &&
-                            stationIndexById.TryGetValue(re.ToRouteStationId, out int toIdx))
-                        {
-                            for (int seg = fromIdx; seg < toIdx && seg < allSegments; seg++)
-                            {
-                                isSegmentOccupied[seg] = true;
-                            }
-                        }
-                    }
-                }
-
-                int currentLength = 0;
-                int startSegmentIdx = -1;
-
-                for (int seg = start; seg < end; seg++)
-                {
-                    if (!isSegmentOccupied[seg])
-                    {
-                        if (currentLength == 0) startSegmentIdx = seg;
-                        currentLength++;
-                    }
-                    else
-                    {
-                        if (currentLength > 0 && startSegmentIdx >= 0)
-                        {
-                            possibleLongestFreeList.Add(new LongestFreeSeatDto
-                            {
-                                CarNum = seat.CarNum,
-                                SeatNum = seat.SeatNum,
-                                FromStationName = routeStations[startSegmentIdx].StationName,
-                                ToStationName = routeStations[startSegmentIdx + currentLength].StationName,
-                                FreeStationCount = currentLength
-                            });
-                            currentLength = 0;
-                            startSegmentIdx = -1;
-                        }
-                    }
-                }
-
-                if (currentLength > 0 && startSegmentIdx >= 0)
-                {
-                    possibleLongestFreeList.Add(new LongestFreeSeatDto
-                    {
-                        CarNum = seat.CarNum,
-                        SeatNum = seat.SeatNum,
-                        FromStationName = routeStations[startSegmentIdx].StationName,
-                        ToStationName = routeStations[startSegmentIdx + currentLength].StationName,
-                        FreeStationCount = currentLength
-                    });
-                }
-            }
-
-            if (!possibleLongestFreeList.Any()) return new List<LongestFreeSeatDto>();
-
-            int maxFreeSegments = possibleLongestFreeList.Max(x => x.FreeStationCount);
-            return possibleLongestFreeList.Where(x => x.FreeStationCount == maxFreeSegments).ToList();
-        }
+        return result;
     }
 }

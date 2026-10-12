@@ -12,13 +12,19 @@ namespace AppReservation.Services.DTO.Reservation
         public int ReservationId { get; set; }
         public string State { get; set; } = string.Empty;
         public int CarNum { get; set; }
-        public int SeatId { get; set; }
+        //public int SeatId { get; set; }
         public int SeatNum { get; set; }
+        public int RouteId { get; set; }
+        public string? TrainId { get; set; }
 
-        //Może lepiej dać Id?
+        public string FromStationName { get; set; } = string.Empty;
+        public string ToStationName { get; set; } = string.Empty;
+
+        /*
         public RouteDto? Route { get; set; }
         public SeatDto? Seat { get; set; }
         public StationRouteDto? StationRouteFrom { get; set; }
         public StationRouteDto? StationRouteTo { get; set; }
+        */
     }
 }

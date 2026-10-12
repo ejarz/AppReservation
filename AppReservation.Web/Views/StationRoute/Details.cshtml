@@ -17,10 +17,14 @@
         </dd>
 
         <dt class="col-sm-3">Planowany przyjazd:</dt>
-        <dd class="col-sm-9">@Model.ArrivalSchedule.ToString("dd.MM.yyyy HH:mm")</dd>
+        <dd class="col-sm-9">
+            @(Model.ArrivalSchedule > DateTime.MinValue ? Model.ArrivalSchedule.ToString("dd.MM.yyyy HH:mm") :"-")
+        </dd>
 
         <dt class="col-sm-3">Planowany odjazd:</dt>
-        <dd class="col-sm-9">@Model.DepartureSchedule.ToString("dd.MM.yyyy HH:mm")</dd>
+        <dd class="col-sm-9">
+            @(Model.DepartureSchedule > DateTime.MinValue ? Model.DepartureSchedule.ToString("dd.MM.yyyy HH:mm") : "-")
+        </dd>
     </dl>
 
     <div class="mt-4">

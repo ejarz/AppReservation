@@ -8,14 +8,14 @@
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <div>
         @TempData["SuccessMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div>
         @TempData["ErrorMessage"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
@@ -90,7 +90,7 @@
             @if (Model == null || !Model.Any())
             {
                 <tr>
-                    <td colspan="5" class="text-center text-muted py-4">Brak zarejestrowanych rezerwacji.</td>
+                    <td colspan="6" class="text-center text-muted py-4">Brak zarejestrowanych rezerwacji.</td>
                 </tr>
             }
             else
@@ -111,6 +111,7 @@
                             <a asp-action="Details" asp-route-id="@item.ReservationId" class="btn btn-sm btn-info me-1">Szczegóły</a>
                             <a asp-action="Update" asp-route-id="@item.ReservationId" class="btn btn-sm btn-warning me-1">Edytuj</a>
 
+                            @*
                             @if (item.State != "Anulowana")
                             {
                                 <form asp-action="Cancel" asp-route-id="@item.ReservationId" method="post" class="d-inline me-1">
@@ -120,6 +121,7 @@
                                     </button>
                                 </form>
                             }
+                            *@
 
                             <!-- Globalny przycisk wywołujący modal -->
                             <button type="button"

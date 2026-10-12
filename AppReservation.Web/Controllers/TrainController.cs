@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using AppReservation.Services.DTO.Train;
+﻿using AppReservation.Services.DTO.Train;
 using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace AppReservation.Web.Controllers
 {
@@ -60,11 +61,13 @@ namespace AppReservation.Web.Controllers
             }
         }
 
+        [Authorize(Roles = "Admin")]
         public IActionResult Create()
         {
             return View(new TrainCreateViewModel());
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(TrainCreateViewModel model)
@@ -91,6 +94,7 @@ namespace AppReservation.Web.Controllers
             }
         }
 
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Update(string id)
         {
             if (string.IsNullOrWhiteSpace(id))
@@ -117,6 +121,7 @@ namespace AppReservation.Web.Controllers
             }
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(string id, TrainUpdateViewModel model)
@@ -154,6 +159,7 @@ namespace AppReservation.Web.Controllers
             }
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(string id)

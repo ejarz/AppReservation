@@ -19,7 +19,7 @@
                 <select asp-for="State" class="form-select">
                     <option value="Oczekująca">Oczekująca</option>
                     <option value="Potwierdzona">Potwierdzona</option>
-                    <option value="Anulowana">Anulowana</option>
+                    <!-- <option value="Anulowana">Anulowana</option> -->
                 </select>
                 <span asp-validation-for="State" class="text-danger"></span>
             </div>
@@ -29,9 +29,3 @@
         </form>
     </div>
 </div>
-
-@section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
-}

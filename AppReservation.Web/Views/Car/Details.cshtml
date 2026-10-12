@@ -7,16 +7,22 @@
 <h2>Szczegóły Wagonu</h2>
 <div>
     <hr />
-    <dl class="row">
-        <dt class="col-sm-3">ID Wagonu:</dt>
-        <dd class="col-sm-9">@Model.CarId</dd>
-
-        <dt class="col-sm-3">Numer wagonu:</dt>
-        <dd class="col-sm-9">@Model.CarNum</dd>
-
-        <dt class="col-sm-3">Przypisany pociąg:</dt>
-        <dd class="col-sm-9">@Model.TrainId</dd>
-    </dl>
+    <table class="table align-middle mb-0">
+        <tbody>
+            <tr>
+                <th class="w-25 text-secondary">ID Wagonu:</th>
+                <td>#@Model.CarId</td>
+            </tr>
+            <tr>
+                <th class="w-25 text-secondary">Numer wagonu:</th>
+                <td>@Model.CarNum</td>
+            </tr>
+            <tr>
+                <th class="w-25 text-secondary">Przypisany pociąg:</th>
+                <td>Pociąg #@Model.TrainId</td>
+            </tr>
+        </tbody>
+    </table>
 
     <h4 class="mt-4">Miejsca w tym wagonie (@Model.Seats.Count)</h4>
     @if (Model.Seats.Any())

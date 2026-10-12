@@ -22,7 +22,7 @@ namespace AppReservation.Web.ViewModels
         public int? CarId { get; set; }
 
         [Required(ErrorMessage = "Wybór miejsca jest wymagany.")]
-        public int SeatNum { get; set; }
+        public int SeatId { get; set; }
 
         [Required(ErrorMessage = "Stacja początkowa jest wymagana.")]
         public int StationRouteFromId { get; set; }
@@ -48,10 +48,15 @@ namespace AppReservation.Web.ViewModels
         public int ReservationId { get; set; }
         public string State { get; set; } = string.Empty;
 
-        public RouteViewModel? Route { get; set; }
-       // public CarViewModel? CarId { get; set; }
-        public SeatViewModel? Seat { get; set; }
-        public StationRouteViewModel? StationRouteFrom { get; set; }
-        public StationRouteViewModel? StationRouteTo { get; set; }
+        public int RouteId { get; set; }
+        public string? TrainId { get; set; }
+        // public CarViewModel? CarId { get; set; }
+        public int CarNum { get; set; }
+        public int SeatNum { get; set; }
+        public string FromStationName { get; set; } = string.Empty;
+        public string ToStationName { get; set; } = string.Empty;
+        //public SeatViewModel? Seat { get; set; }
+        //public StationRouteViewModel? StationRouteFrom { get; set; }
+        //public StationRouteViewModel? StationRouteTo { get; set; }
     }
 }

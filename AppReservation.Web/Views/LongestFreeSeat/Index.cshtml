@@ -6,11 +6,23 @@
 
 <div class="container-fluid px-0">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="mb-0 fw-bold">Najdłużej wolne miejsca</h2>
+        <div>
+            <h2 class="mb-1 fw-bold">Najdłużej wolne miejsca</h2>
+        </div>
+        <a asp-action="ResultCsv" class="btn btn-primary">
+            Wyszukiwanie z importu CSV
+        </a>
     </div>
 
-    @*Z bazy danych *@
-    <div class="card shadow-sm border-0 mb-4">
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
         <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0 fw-bold text-secondary">
                 Wyszukiwanie z bazy danych
@@ -20,11 +32,13 @@
                 <a asp-action="ExportCsv"
                    asp-route-routeId="@Model.SelectedRouteId.Value"
                    class="btn btn-sm btn-outline-secondary">
-                   Pobierz dane do pliku CSV
+                    Pobierz dane do pliku CSV
                 </a>
             }
         </div>
         <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
             <form method="get" asp-action="Index" class="row g-3 align-items-end">
                 <div class="col-md-4">
                     <label class="form-label fw-bold small text-secondary">Wybierz kurs trasy:</label>
@@ -56,58 +70,8 @@
         </div>
     </div>
 
-    @* Import z pliku CSV *@
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0 fw-bold text-secondary">
-                Wyszukiwanie z zaimportowanego pliku CSV
-            </h5>
-            @if (Model.HasImportedData)
-            {
-                <form asp-action="ResetCsv" method="post" class="d-inline">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                        Wyczyść wczytany plik
-                    </button>
-                </form>
-            }
-        </div>
-        <div class="card-body">
-            <form asp-action="ImportCsv" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label fw-bold small text-secondary">
-                        @(Model.HasImportedData ? "Zmień plik CSV:" : "Wybierz plik CSV:")
-                    </label>
-                    <input type="file" asp-for="CsvFile" class="form-control" accept=".csv" />
-                </div>
-
-                @if (Model.HasImportedData)
-                {
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold small text-secondary">Stacja od:</label>
-                        <select asp-for="FromStationName" asp-items="Model.AvailableStations" class="form-select">
-                            <option value="">Cała trasa (od początku)</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold small text-secondary">Stacja do:</label>
-                        <select asp-for="ToStationName" asp-items="Model.AvailableStations" class="form-select">
-                            <option value="">Cała trasa (do końca)</option>
-                        </select>
-                    </div>
-                }
-
-                <div class="@(Model.HasImportedData ? "col-md-2" : "col-md-2")">
-                    <button type="submit" class="btn btn-secondary w-100">
-                        @(Model.HasImportedData ? "Filtruj" : "Wczytaj CSV")
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    @* Tab wyników *@
-    <div class="card shadow-sm border-0">
+    <!-- Tabela wyników -->
+    <div class="card border-0">
         <div class="card-header bg-white py-3 border-bottom">
             <h5 class="card-title mb-0 fw-bold">Wyniki wyszukiwania</h5>
         </div>
@@ -126,15 +90,15 @@
                     @if (Model.Results == null)
                     {
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-5">
-                                Wybierz kurs z bazy danych lub wczytaj plik CSV.
+                            <td colspan="5" class="text-center text-muted py-5">
+                                Wybierz kurs trasy, aby wyświetlić wolne miejsca.
                             </td>
                         </tr>
                     }
                     else if (!Model.Results.Any())
                     {
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-5">
+                            <td colspan="5" class="text-center text-muted py-5">
                                 Brak wolnych miejsc w wybranym przedziale stacji.
                             </td>
                         </tr>

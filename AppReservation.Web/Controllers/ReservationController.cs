@@ -3,12 +3,14 @@ using AppReservation.Services.DTO.Reservation;
 using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppReservation.Web.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class ReservationController : Controller
     {
         private readonly IReservationService _reservationService;
@@ -41,6 +43,7 @@ namespace AppReservation.Web.Controllers
                     .AsNoTracking()
                     .ToListAsync();
 
+                //Przypisanie tras do widoku (lista wyboru)
                 ViewBag.RoutesList = routes.Select(r => new SelectListItem
                 {
                     Value = r.RouteId.ToString(),
@@ -48,12 +51,15 @@ namespace AppReservation.Web.Controllers
                     Selected = routeId.HasValue && r.RouteId == routeId.Value
                 }).ToList();
 
+                // Przypisanie wybroru do widoku
                 ViewBag.SelectedRouteId = routeId;
                 ViewBag.SelectedCarNum = carNum;
 
+                // Pobranie wszystkich rezerwacji
                 var dtos = await _reservationService.GetAllAsync();
                 var reservationsQuery = dtos.AsEnumerable();
 
+                // Filtrowanie
                 if (routeId.HasValue && routeId.Value > 0)
                 {
                     reservationsQuery = reservationsQuery.Where(r => r.RouteId == routeId.Value);
@@ -196,6 +202,7 @@ namespace AppReservation.Web.Controllers
             }
         }
 
+        /*
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Cancel(int id)
@@ -229,6 +236,7 @@ namespace AppReservation.Web.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+        */
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -264,7 +272,7 @@ namespace AppReservation.Web.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        //Do list wybieranych
+        //Do list wybieranych / rozwijanych
         [HttpGet]
         public async Task<IActionResult> GetRouteData(int routeId)
         {
@@ -272,29 +280,32 @@ namespace AppReservation.Web.Controllers
             {
                 if (routeId <= 0) return Json(new { stations = new object[] { }, cars = new object[] { } });
 
+                // Pobranie tras z powiązaniami
                 var route = await _context.Routes
                 .Include(r => r.StationRoutes)
                     .ThenInclude(sr => sr.Station)
-                .Include(r => r.Train)
+                .Include(r => r.Train!)
                     .ThenInclude(t => t.Cars)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.RouteId == routeId);
 
                 if (route == null) return NotFound();
 
+                // SOrtowanie stacji po kolejności
                 var stations = route.StationRoutes
                     .OrderBy(sr => sr.Order)
                     .Select(sr => new
                     {
                         id = sr.StationRouteId,
-                        name = $"#{sr.Order} {sr.Station?.Name ?? "Stacja #" + sr.StationId} (Odj: {sr.DepartureSchedule:HH:mm})"
+                        name = $"{sr.Station?.Name ?? "Stacja"} (Odj: {sr.DepartureSchedule:HH:mm})"
                     });
 
+                // Lista wagonów tego pociągu
                 var cars = (route.Train?.Cars ?? Enumerable.Empty<AppReservation.Model.Car>())
                     .Select(c => new
                     {
                         id = c.CarId,
-                        name = $"Wagon nr {c.CarNum} (ID: #{c.CarId})"
+                        name = $"Wagon nr {c.CarNum}"
                     });
 
                 return Json(new { stations, cars });
@@ -316,12 +327,13 @@ namespace AppReservation.Web.Controllers
                     return Json(new List<object>());
                 }
 
+                // Pobiera wszystkie miejsca w wybranym wagonie
                 var seatsInCar = await _context.Seats
                     .Where(s => s.CarId == carId)
                     .OrderBy(s => s.SeatNum)
                     .ToListAsync();
 
-                //Wszystkie miejsca, chyba że wybrane stacje początkowa i końcowa
+                //Wszystkie miejsca (podgląd), chyba że wybrane stacje początkowa i końcowa
                 if (!fromStationRouteId.HasValue || !toStationRouteId.HasValue || fromStationRouteId <= 0 || toStationRouteId <= 0)
                 {
                     var allSeats = seatsInCar.Select(s => new
@@ -333,10 +345,12 @@ namespace AppReservation.Web.Controllers
                     return Json(allSeats);
                 }
 
+                // Słownik, StationRouteId -> nr kolejności (Order) w trasie
                 var stationOrders = await _context.StationRoutes
                     .Where(sr => sr.RouteId == routeId)
                     .ToDictionaryAsync(sr => sr.StationRouteId, sr => sr.Order);
 
+                // Czy jest w słowniku, czy kolejność jest ok
                 if (!stationOrders.TryGetValue(fromStationRouteId.Value, out int newFromOrder) ||
                     !stationOrders.TryGetValue(toStationRouteId.Value, out int newToOrder) ||
                     newFromOrder >= newToOrder)
@@ -344,10 +358,12 @@ namespace AppReservation.Web.Controllers
                     return Json(new List<object>());
                 }
 
+                // Pobranie rezerwacji dla trasy
                 var activeReservations = await _context.Reservations
-                    .Where(r => r.RouteId == routeId && r.State != "Anulowana")
+                    .Where(r => r.RouteId == routeId /* && r.State != "Anulowana" */)
                     .ToListAsync();
 
+                //Które miejsca są zajęte w wybranym przedziale stacji
                 var takenSeatIds = activeReservations
                     .Where(r =>
                     {
@@ -361,12 +377,13 @@ namespace AppReservation.Web.Controllers
                     .Select(r => r.SeatId)
                     .ToHashSet();
 
+                // Lista dostępnych miejsc w wagonie, które nie są zajęte w wybranym przedziale stacji - odfiltrowanie miejsc, któe kolidują
                 var availableSeats = seatsInCar
                     .Where(s => !takenSeatIds.Contains(s.SeatId))
                     .Select(s => new
                     {
                         id = s.SeatId,
-                        name = $"Miejsce #{s.SeatNum} (ID: #{s.SeatId})"
+                        name = $"Miejsce #{s.SeatNum}"
                     })
                     .ToList();
 
@@ -378,6 +395,7 @@ namespace AppReservation.Web.Controllers
             }
         }
 
+        //Pomocnicza: ponowne załadowanie listy tras (widok)
         public async Task ReloadRoutes()
         {
             var routes = await _context.Routes

@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 	  <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
+	  <UserSecretsId>dd5b09f5-eec1-41f8-9ec3-4b0d7da83e9e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

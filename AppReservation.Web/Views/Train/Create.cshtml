@@ -19,7 +19,7 @@
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="TrainFormationNum" class="form-label">Numer składu</label>
+                <label asp-for="TrainFormationNum" class="form-label">Nr składu</label>
                 <input asp-for="TrainFormationNum" class="form-control" />
                 <span asp-validation-for="TrainFormationNum" class="text-danger"></span>
             </div>
@@ -29,9 +29,3 @@
         </form>
     </div>
 </div>
-
-@section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
-}
