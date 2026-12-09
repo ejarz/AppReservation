@@ -2,6 +2,7 @@
 using AppReservation.Services.DTO.LongestFreeSeat;
 using AppReservation.Services.Interfaces;
 using AppReservation.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -98,6 +99,7 @@ namespace AppReservation.Web.Controllers
 
         //Do eksportu danych do csv -> do późniejszego sprawdzenia importowania danych z csv 
         [HttpGet]
+        [Authorize(Roles = "Admin, Użytkownik")]
         public async Task<IActionResult> ExportCsv(int? routeId)
         {
             if (!routeId.HasValue || routeId.Value <= 0)
@@ -123,6 +125,7 @@ namespace AppReservation.Web.Controllers
         }
 
         //Wczytanie danych z CSV
+        [Authorize(Roles = "Admin, Użytkownik")]
         public IActionResult ResultCsv()
         {
             var model = new LongestFreeSeatViewModel();
@@ -154,6 +157,7 @@ namespace AppReservation.Web.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin, Użytkownik")]
         public async Task<IActionResult> ResultCsv(LongestFreeSeatViewModel model)
         {
             // Nowy plik przesłany z dysku
@@ -206,6 +210,7 @@ namespace AppReservation.Web.Controllers
 
         //Wyczyszczenie wczytanego CSV
         [HttpPost]
+        [Authorize(Roles = "Admin, Użytkownik")]
         public IActionResult ResetCsv()
         {
             HttpContext.Session.Remove("ImportedRouteCsv");

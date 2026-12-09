@@ -90,13 +90,16 @@
                         </li>
                         *@
 
-                        <!-- Najdłuższe wolne miejsca -->
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "LongestFreeSeat" ? "active fw-bold" : "")"
-                               asp-area="" asp-controller="LongestFreeSeat" asp-action="Index">
-                                <i class="bi bi-search me-1"></i>Szukaj najdłużej wolnego miejsca
-                            </a>
-                        </li>
+                        @if (User.IsInRole("Użytkownik"))
+                            {
+                                <!-- Najdłuższe wolne miejsca -->
+                                <li class="nav-item">
+                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "LongestFreeSeat" ? "active fw-bold" : "")"
+                                    asp-area="" asp-controller="LongestFreeSeat" asp-action="Index">
+                                        <i class="bi bi-search me-1"></i>Szukaj najdłużej wolnego miejsca
+                                    </a>
+                                </li>
+                            }
 
                     </ul>
 

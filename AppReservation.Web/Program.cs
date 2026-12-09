@@ -18,6 +18,7 @@ builder.Services.AddDbContext<MyDbContext>(options =>
     options.UseSqlServer(connectionString)
            .UseLazyLoadingProxies());
 
+
 builder.Services.AddIdentity<User, IdentityRole>(options =>
 {
     options.Password.RequireDigit = true;
