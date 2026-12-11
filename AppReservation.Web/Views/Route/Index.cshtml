@@ -74,6 +74,7 @@
     <table class="table table-striped table-hover align-middle mb-0">
         <thead class="table-dark">
             <tr>
+                <th>ID Trasy</th>
                 <th>Nazwa / Pociąg i Data</th>
                 <th>ID Pociągu</th>
                 <th>Data odjazdu</th>
@@ -84,7 +85,7 @@
             @if (Model == null || !Model.Any())
             {
                 <tr>
-                    <td colspan="4" class="text-center text-muted py-4">Brak zaplanowanych tras.</td>
+                    <td colspan="5" class="text-center text-muted py-4">Brak zaplanowanych tras.</td>
                 </tr>
             }
             else
@@ -92,6 +93,7 @@
                 @foreach (var item in Model)
                 {
                     <tr>
+                        <td>@item.RouteId</td>
                         <td><strong>@item.DisplayName</strong></td>
                         <td>@item.TrainId</td>
                         <td>@item.Date.ToString("dd.MM.yyyy HH:mm")</td>

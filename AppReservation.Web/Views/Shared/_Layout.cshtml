@@ -90,7 +90,7 @@
                         </li>
                         *@
 
-                        @if (User.IsInRole("Użytkownik"))
+                        @if (User.IsInRole("Użytkownik") || User.IsInRole("Admin"))
                             {
                                 <!-- Najdłuższe wolne miejsca -->
                                 <li class="nav-item">
