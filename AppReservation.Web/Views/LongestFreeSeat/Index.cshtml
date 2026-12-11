@@ -39,7 +39,8 @@
         <div class="card-body">
             <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
-            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+            @* Najpierw wybrana trasa -> później odcinek trasy *@
+            @* <form method="get" asp-action="Index" class="row g-3 align-items-end">
                 <div class="col-md-4">
                     <label class="form-label fw-bold small text-secondary">Wybierz kurs trasy:</label>
                     <select name="routeId" class="form-select" asp-items="Model.AvailableRoutes" asp-for="SelectedRouteId" onchange="this.form.submit()">
@@ -66,7 +67,59 @@
                         Szukaj
                     </button>
                 </div>
+            </form> *@
+
+            @* Najpierw odcinek trasy (od której stacji do której) -> wybranie dostępnej trasy *@
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-secondary">Od stacji:</label>
+                    <select name="fromStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="FromStationName" onchange="this.form.submit()">
+                        <option value="">Wybierz stację początkową</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-secondary">Do stacji:</label>
+                    <select name="toStationName" class="form-select" asp-items="Model.AvailableStations" asp-for="ToStationName" onchange="this.form.submit()">
+                        <option value="">Wybierz stację końcową</option>
+                    </select>
+                </div>
+
+                @{
+                    bool stationsSelected = !string.IsNullOrWhiteSpace(Model.FromStationName) && !string.IsNullOrWhiteSpace(Model.ToStationName);
+                }
+
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-secondary">Wybierz pasujący kurs trasy:</label>
+                    <select name="routeId" class="form-select" asp-items="Model.AvailableRoutes" asp-for="SelectedRouteId" onchange="this.form.submit()" disabled="@(!stationsSelected || !Model.AvailableRoutes.Any())">
+                        @if (!stationsSelected)
+                        {
+                            <option value="">Najpierw wybierz stacje</option>
+                        }
+                        else if (!Model.AvailableRoutes.Any())
+                        {
+                            <option value="">Brak tras dla tego połączenia</option>
+                        }
+                        else
+                        {
+                            <option value="">Wybierz kurs (@Model.AvailableRoutes.Count() dostępnych)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100" disabled="@(!stationsSelected)">
+                        Szukaj
+                    </button>
+                    @if (stationsSelected || Model.SelectedRouteId.HasValue)
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            Reset
+                        </a>
+                    }
+                </div>
             </form>
+
         </div>
     </div>
 
