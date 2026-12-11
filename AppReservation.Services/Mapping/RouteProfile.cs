@@ -11,7 +11,14 @@ namespace AppReservation.Services.Mapping
     {
         public RouteProfile() 
         {
-            CreateMap<Route, RouteDto>();
+            CreateMap<Route, RouteDto>()
+                .ForMember(dest => dest.ActualDepartureDate, opt => opt.MapFrom(src =>
+                    src.StationRoutes != null && src.StationRoutes.Any()
+                        ? src.StationRoutes
+                            .OrderBy(sr => sr.Order)
+                            .Select(sr => sr.DepartureSchedule)
+                            .FirstOrDefault()
+                        : src.Date));
             CreateMap<Route, RouteDetailsDto>()
                 .ForMember(dest => dest.StationRoutes,
                     opt => opt.MapFrom(src => src.StationRoutes.OrderBy(sr => sr.Order)));

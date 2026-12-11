@@ -7,7 +7,9 @@ namespace AppReservation.Web.ViewModels
         public int RouteId { get; set; }
         public string TrainId { get; set; } = string.Empty;
         public DateTime Date { get; set; }
+        public DateTime ActualDepartureDate { get; set; }
         //pomocnicze:
+        public DateTime EffectiveDate => ActualDepartureDate > DateTime.MinValue ? ActualDepartureDate : Date;
         public string DisplayName => $"Trasa dla {TrainId} ({Date:dd.MM.yyyy HH:mm})";
     }
 

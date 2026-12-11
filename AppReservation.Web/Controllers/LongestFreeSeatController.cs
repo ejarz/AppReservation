@@ -137,10 +137,26 @@ namespace AppReservation.Web.Controllers
                         return fromSr.Order < toSr.Order;
                     }).ToList();
 
-                    viewModel.AvailableRoutes = matchingRoutes.Select(r => new SelectListItem
+                    //viewModel.AvailableRoutes = matchingRoutes.Select(r => new SelectListItem
+                    //{
+                    //    Value = r.RouteId.ToString(),
+                    //    Text = $"Kurs #{r.RouteId} (Pociąg: {r.TrainId}, Data: {r.Date:dd.MM.yyyy HH:mm})"
+                    //}).ToList();
+
+                    viewModel.AvailableRoutes = matchingRoutes.Select(r =>
                     {
-                        Value = r.RouteId.ToString(),
-                        Text = $"Kurs #{r.RouteId} (Pociąg: {r.TrainId}, Data: {r.Date:dd.MM.yyyy HH:mm})"
+                        var firstDeparture = r.StationRoutes
+                            .OrderBy(sr => sr.Order)
+                            .Select(sr => sr.DepartureSchedule)
+                            .FirstOrDefault();
+
+                        var effectiveDate = firstDeparture > DateTime.MinValue ? firstDeparture : r.Date;
+
+                        return new SelectListItem
+                        {
+                            Value = r.RouteId.ToString(),
+                            Text = $"Kurs #{r.RouteId} (Pociąg: {r.TrainId}, Data: {effectiveDate:dd.MM.yyyy HH:mm})"
+                        };
                     }).ToList();
 
                     // Jeśli użytkownik zmienił stacje i wcześniej wybrane routeId nie pasuje już do nowych stacji -> reset wybóru trasy

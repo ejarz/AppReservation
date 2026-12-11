@@ -9,5 +9,6 @@ namespace AppReservation.Services.DTO.Route
         public int RouteId { get; set; }
         public string TrainId { get; set; } = string.Empty;
         public DateTime Date { get; set; }
+        public DateTime ActualDepartureDate { get; set; }
     }
 }
