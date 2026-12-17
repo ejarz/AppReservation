@@ -54,20 +54,20 @@ public class RegisterModel : PageModel
 
     public class InputModel
     {
-        [Required]
-        [EmailAddress]
-        [Display(Name = "Email")]
+        [Required(ErrorMessage = "Pole adres e-mail jest wymagane.")]
+        [EmailAddress(ErrorMessage = "Nieprawidłowy format adresu e-mail.")]
+        [Display(Name = "Adres e-mail")]
         public string Email { get; set; } = default!;
 
-        [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [Required(ErrorMessage = "Pole hasło jest wymagane.")]
+        [StringLength(100, ErrorMessage = "{0} musi mieć co najmniej {2} i nie więcej niż {1} znaków.", MinimumLength = 6)]
         [DataType(DataType.Password)]
-        [Display(Name = "Password")]
+        [Display(Name = "Hasło")]
         public string Password { get; set; } = default!;
 
         [DataType(DataType.Password)]
-        [Display(Name = "Confirm password")]
-        [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+        [Display(Name = "Potwierdź hasło")]
+        [Compare("Password", ErrorMessage = "Hasło i potwierdzenie hasła nie są zgodne.")]
         public string? ConfirmPassword { get; set; }
     }
 
@@ -92,7 +92,7 @@ public class RegisterModel : PageModel
             if (result.Succeeded)
             {
                 await _userManager.AddToRoleAsync(user, "Użytkownik");
-                _logger.LogInformation("User created a new account with password.");
+                _logger.LogInformation("Użytkownik utworzył nowe konto z hasłem.");
 
                 var userId = await _userManager.GetUserIdAsync(user);
                 var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -103,8 +103,8 @@ public class RegisterModel : PageModel
                     values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
                     protocol: Request.Scheme)!;
 
-                await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
-                    $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+                await _emailSender.SendEmailAsync(Input.Email, "Potwierdź swój adres e-mail",
+                    $"Proszę potwierdzić swoje konto przez <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>kliknięcie tutaj</a>.");
 
                 if (_userManager.Options.SignIn.RequireConfirmedAccount)
                 {
