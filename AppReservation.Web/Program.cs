@@ -7,17 +7,21 @@ using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using AppReservation.Model;
+using System.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Pobranie connection stringa z appsettings.json
-var connectionString = builder.Configuration.GetConnectionString("MyConnection");
+//var connectionString = builder.Configuration.GetConnectionString("MyConnection");
+var dbPath = Path.Combine(AppContext.BaseDirectory, "AppReservation.db");
 
 // Rejestracja DbContextu wraz z SQL Server i Lazy Loading Proxies
+//builder.Services.AddDbContext<MyDbContext>(options =>
+//    options.UseSqlServer(connectionString)
+//           .UseLazyLoadingProxies());
 builder.Services.AddDbContext<MyDbContext>(options =>
-    options.UseSqlServer(connectionString)
+    options.UseSqlite($"Data Source={dbPath}")
            .UseLazyLoadingProxies());
-
 
 builder.Services.AddIdentity<User, IdentityRole>(options =>
 {
@@ -100,6 +104,10 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var services = scope.ServiceProvider;
+
+        var dbContext = services.GetRequiredService<MyDbContext>();
+        await dbContext.Database.EnsureCreatedAsync();
+
         await RoleSeeder.SeedRoles(services);
         await AdminSeeder.SeedAdmin(services);
         await DataSeeder.SeedDataAsync(services);
@@ -122,7 +130,7 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+//app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
@@ -136,5 +144,26 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapRazorPages();
+
+// Otwarcie przeglądarki
+if (!app.Environment.IsDevelopment())
+{
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        try
+        {
+            var url = app.Urls.FirstOrDefault() ?? "http://localhost:5000";
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = url,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Nie udało się otworzyć przeglądarki: {ex.Message}");
+        }
+    });
+}
 
 app.Run();
